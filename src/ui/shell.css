@@ -30,22 +30,80 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 48px;
   padding: 0 10px 0 12px;
+}
+
+/* Las cuatro listas del sistema, como un segmentado: la misma pista con el elegido levantado
+   que las preferencias de Ajustes (spec 8). La elegida enseña su nombre; las demás, glifo y
+   cifra. */
+.views {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--track-gap);
+  padding: var(--track-pad);
+  border-radius: var(--track-radius);
+  background: var(--track-bg);
+}
+
+.views__tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--choice-radius);
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-subtitle);
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: default;
+}
+
+.views__tab:hover {
+  color: var(--ink-primary);
+}
+
+.views__tab.is-on {
+  background: var(--track-on);
+  box-shadow: var(--track-lift);
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.views__tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.views__count {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+
+/* Lo único de la barra que pide hacer algo: en Hoy hay cosas de días anteriores. */
+.views__count.is-overdue {
+  color: var(--danger);
 }
 
 /* El buscador del sistema: 28px de alto, el arco de un campo redondeado y una veladura del
    mismo tono que la pista de un segmentado. Con foco toma el anillo de acento, como cualquier
    `NSSearchField`. */
 .topbar__search {
-  flex: 1 1 auto;
+  flex: 1 1 60px;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
   height: 28px;
   box-sizing: border-box;
+  margin-right: 2px;
   padding: 0 4px 0 8px;
   border-radius: 8px;
   background: var(--track-bg);
@@ -105,13 +163,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: none;
-  color: var(--ink-tertiary);
+  color: var(--ink-secondary);
   cursor: default;
 }
 

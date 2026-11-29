@@ -26,6 +26,7 @@ import {
   restoreTasks,
   setProjectColor,
   setProjectFolder,
+  setProjectLogo,
   setRetention as storeRetention,
   sweepCompleted,
   uncompleteTasks,
@@ -183,6 +184,8 @@ export interface RielState {
     name: string,
     color: string,
     folder: string | null,
+    /** `undefined` es «no tocar»; `null` lo quita. */
+    logo?: string | null,
   ) => Promise<boolean>;
   removeProject: (id: string) => Promise<void>;
   /** Mueve un proyecto en la pantalla de listas, entre los dos que se le indiquen. */
@@ -247,8 +250,7 @@ export function useRiel(): RielState {
   // Con la pantalla de listas como arranque, la lista que queda debajo es Hoy: es a la que
   // lleva el primer clic casi siempre, y tenerla ya leída es lo que hace que ese clic no espere.
   const [view, setView] = useState<View>(() => {
-    const start = startView();
-    return { kind: start === "inicio" ? "hoy" : start };
+    return { kind: startView() };
   });
   const [projects, setProjects] = useState<Project[]>([]);
   const [counts, setCounts] = useState<Map<string | null, number>>(new Map());
@@ -1024,7 +1026,13 @@ export function useRiel(): RielState {
   );
 
   const saveProject = useCallback(
-    async (project: Project | null, name: string, color: string, folder: string | null) => {
+    async (
+      project: Project | null,
+      name: string,
+      color: string,
+      folder: string | null,
+      logo?: string | null,
+    ) => {
       setError(null);
       try {
         if (project) {
@@ -1033,8 +1041,9 @@ export function useRiel(): RielState {
           if (name !== project.name) await renameProject(project.id, name);
           if (color !== project.color) await setProjectColor(project.id, color);
           if (folder !== project.folder) await setProjectFolder(project.id, folder);
+          if (logo !== undefined && logo !== project.logo) await setProjectLogo(project.id, logo);
         } else {
-          const created = await createProject(name, color, folder);
+          const created = await createProject(name, color, folder, logo ?? null);
           setView({ kind: "proyecto", id: created.id });
         }
         await reloadProjects();

@@ -7,7 +7,7 @@
 // Cada glifo lleva dos pesos, que es lo que dice la sección 4: contorno cuando no hay nada
 // vencido, relleno cuando sí. Sin badge numérico — el cambio de peso se ve de reojo y no
 // ensucia la barra, que es de donde salen todos los glifos de aquí abajo: ninguno lleva
-// detalle que no sobreviva a 18 puntos de alto, y los cinco cambian de peso sin cambiar de
+// detalle que no sobreviva a 18 puntos de alto, y los seis cambian de peso sin cambiar de
 // silueta, para que la diferencia se lea como «pasa algo» y no como «es otro icono».
 //
 // Sobre el tamaño: `tray-icon` reescala la imagen a 18pt de alto pase lo que pase
@@ -93,10 +93,34 @@ function union(...coverages) {
  * Cada uno es una función `(x, y, relleno)` que devuelve la cobertura de ese punto, en
  * puntos y no en píxeles: el muestreo y el antialiasing los pone `renderAlpha`.
  *
- * El orden de aquí es el que sale en Ajustes, y `casilla` va primero porque es el de omisión:
- * es la casilla de una fila de la app, que es lo que Riel hace.
+ * El orden de aquí es el que sale en Ajustes, y `riel` va primero porque es el de omisión:
+ * es la marca del icono de la app, la casilla cumplida con su riel.
  */
 const GLYPHS = {
+  riel(x, y, relleno) {
+    // La marca de la app: la casilla cumplida y el riel que sale de ella. Es la casilla de
+    // siempre encogida y corrida a la izquierda, para que el conjunto —anillo, hueco y trazo—
+    // quede centrado en los 18pt con el mismo aire a cada lado.
+    const R = 5.2; // borde exterior del anillo
+    const cx = 0.75 + R;
+    const k = R / DISC_R; // la palomita encoge con su anillo
+    const check = CHECK.map(([px, py]) => [cx + (px - C) * k, C + (py - C) * k]);
+    const r = Math.hypot(x - cx, y - C);
+    // El trazo arranca a 1.5pt del anillo y mide 4.6pt de punta a punta, extremos incluidos.
+    const riel = coverage(strokeDist(x, y, [[cx + R + 1.5 + RING_W / 2, C], [17.25 - RING_W / 2, C]], RING_W));
+    if (!relleno) {
+      return union(
+        coverage(Math.abs(r - (R - RING_W / 2)) - RING_W / 2),
+        coverage(strokeDist(x, y, check, 1.3)),
+        riel,
+      );
+    }
+    // El trazo engorda con el disco: si se quedara en 1.4pt, al lado de un disco lleno se
+    // leería como un guion suelto y no como parte del glifo.
+    const gordo = coverage(strokeDist(x, y, [[cx + R + 1.5 + 0.95, C], [17.25 - 0.95, C]], 1.9));
+    return union(coverage(r - R) * (1 - coverage(strokeDist(x, y, check, 1.5))), gordo);
+  },
+
   casilla(x, y, relleno) {
     const r = Math.hypot(x - C, y - C);
     if (!relleno) {

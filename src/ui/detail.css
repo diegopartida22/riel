@@ -10,6 +10,60 @@
   --accent: var(--project);
 }
 
+/* Dentro de la lista (`TaskList`): la tarjeta la pone la fila, así que aquí solo se aprieta lo
+   que de página iba suelto. Los rótulos y sus hairlines se quedan — son lo que ordena seis
+   campos en 420px. */
+.detail--inline {
+  gap: 10px;
+  padding: 10px 12px 12px;
+}
+
+.detail--inline .detail__field {
+  padding-top: 7px;
+}
+
+/* El título comparte renglón con el botón de cerrar: sin esto su `width: 100%` lo empujaría. */
+.detail--inline .detail__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.detail--inline .editor__destroy {
+  margin-top: 2px;
+}
+
+/* Cerrar, en la esquina de la tarjeta y a la altura del título: el sitio del `⋯` de la fila
+   que la tarjeta sustituye. */
+.detail__close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--layer-hover);
+  color: var(--ink-secondary);
+  cursor: default;
+}
+
+.detail__close:hover {
+  background: var(--layer-selected);
+  color: var(--ink-primary);
+}
+
+:root .detail__close:active {
+  background: var(--layer-pressed);
+}
+
+.detail__close:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .detail__back {
   align-self: flex-start;
   display: flex;

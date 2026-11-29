@@ -8,17 +8,19 @@ interface Row {
   name: string;
   color: string;
   folder: string | null;
+  logo: string | null;
   position: number;
   created_at: string;
 }
 
-const COLUMNS = "id, name, color, folder, position, created_at";
+const COLUMNS = "id, name, color, folder, logo, position, created_at";
 
 const toProject = (row: Row): Project => ({
   id: row.id,
   name: row.name,
   color: row.color,
   folder: row.folder,
+  logo: row.logo,
   position: row.position,
   createdAt: row.created_at,
 });
@@ -41,20 +43,22 @@ export async function createProject(
   name: string,
   color: string,
   folder: string | null = null,
+  logo: string | null = null,
 ): Promise<Project> {
   const project: Project = {
     id: crypto.randomUUID(),
     name,
     color,
     folder,
+    logo,
     position: 0, // lo fija el INSERT; se relee abajo
     createdAt: localIso(),
   };
 
   await execute(
-    `INSERT INTO projects (id, name, color, folder, position, created_at)
-     VALUES ($1, $2, $3, $4, COALESCE((SELECT MAX(position) FROM projects), 0) + ${STEP}, $5)`,
-    [project.id, project.name, project.color, project.folder, project.createdAt],
+    `INSERT INTO projects (id, name, color, folder, logo, position, created_at)
+     VALUES ($1, $2, $3, $4, $5, COALESCE((SELECT MAX(position) FROM projects), 0) + ${STEP}, $6)`,
+    [project.id, project.name, project.color, project.folder, project.logo, project.createdAt],
   );
 
   return (await getProject(project.id)) ?? project;
@@ -71,6 +75,11 @@ export async function setProjectColor(id: string, color: string): Promise<void> 
 /** La carpeta vinculada, o `null` para desvincularla (spec 13). */
 export async function setProjectFolder(id: string, folder: string | null): Promise<void> {
   await execute(`UPDATE projects SET folder = $1 WHERE id = $2`, [folder, id]);
+}
+
+/** El logo como data URL, o `null` para volver a la inicial. */
+export async function setProjectLogo(id: string, logo: string | null): Promise<void> {
+  await execute(`UPDATE projects SET logo = $1 WHERE id = $2`, [logo, id]);
 }
 
 /** Lo que se llevó por delante borrar un proyecto. Es lo que necesita ⌘Z para reponerlo. */
@@ -105,11 +114,12 @@ export async function deleteProject(id: string): Promise<RemovedProject | null> 
  * UPDATE si la fila a la que apunta todavía no existe.
  */
 export async function restoreProject({ project, taskIds }: RemovedProject): Promise<void> {
-  await execute(`INSERT INTO projects (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6)`, [
+  await execute(`INSERT INTO projects (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [
     project.id,
     project.name,
     project.color,
     project.folder,
+    project.logo,
     project.position,
     project.createdAt,
   ]);

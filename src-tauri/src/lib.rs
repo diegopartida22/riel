@@ -10,6 +10,7 @@ mod editor;
 mod fundido;
 mod eventkit;
 mod glass;
+mod logo;
 mod notify;
 mod panel;
 mod pantalla;
@@ -126,6 +127,19 @@ fn editors() -> Vec<editor::Editor> {
 #[tauri::command]
 fn open_in_editor(editor: String, path: String) -> Result<(), String> {
     self::editor::open(&editor, &path)
+}
+
+/// El logo de un proyecto, de un archivo elegido a una data URL de 64 px. El error se enseña
+/// tal cual.
+#[tauri::command]
+fn project_logo(path: String) -> Result<String, String> {
+    logo::from_file(&path)
+}
+
+/// El icono que ya hay en la carpeta de un proyecto, si hay alguno de los de siempre.
+#[tauri::command]
+fn find_project_logo(folder: String) -> Option<String> {
+    logo::find(&folder)
 }
 
 /// Los `riel://` que han llegado y que todavía no se han atendido (spec 14).
@@ -451,6 +465,8 @@ pub fn run() {
             autostart_state,
             editors,
             open_in_editor,
+            project_logo,
+            find_project_logo,
             take_links,
             notification_permission,
             request_notification_permission,

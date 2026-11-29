@@ -7,8 +7,8 @@
  * lo que hace falta es reconocer el propio de un vistazo, y para eso lo que importa no es qué
  * icono sea el «correcto» sino que no se parezca a sus vecinos.
  *
- * Los cinco los genera `scripts/make-tray-icons.mjs`, que escribe los PNG dos veces: los diez
- * que Rust mete en el binario y las cinco previsualizaciones de `public/tray/` que salen en
+ * Los seis los genera `scripts/make-tray-icons.mjs`, que escribe los PNG dos veces: los doce
+ * que Rust mete en el binario y las seis previsualizaciones de `public/tray/` que salen en
  * Ajustes.
  *
  * Va a `localStorage` con la vista de arranque, no a SQLite con la retención: perder
@@ -19,10 +19,11 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-export type TrayGlyph = "casilla" | "palomita" | "lista" | "disco" | "cuadro";
+export type TrayGlyph = "riel" | "casilla" | "palomita" | "lista" | "disco" | "cuadro";
 
 /** El orden es el de Ajustes, y tiene que coincidir con el de `GLYPHS` en `tray.rs`. */
 export const TRAY_GLYPHS: { value: TrayGlyph; label: string }[] = [
+  { value: "riel", label: "Riel" },
   { value: "casilla", label: "Casilla" },
   { value: "palomita", label: "Palomita" },
   { value: "lista", label: "Lista" },
@@ -30,11 +31,11 @@ export const TRAY_GLYPHS: { value: TrayGlyph; label: string }[] = [
   { value: "cuadro", label: "Cuadro" },
 ];
 
-export const DEFAULT_TRAY_GLYPH: TrayGlyph = "casilla";
+export const DEFAULT_TRAY_GLYPH: TrayGlyph = "riel";
 
 const KEY = "riel:glifo-de-la-barra";
 
-/** Lo guardado, o la casilla. Un valor que no reconozcamos cae en el de omisión. */
+/** Lo guardado, o la marca de la app. Un valor que no reconozcamos cae en el de omisión. */
 export function storedTrayGlyph(): TrayGlyph {
   const saved = localStorage.getItem(KEY);
   return TRAY_GLYPHS.some((option) => option.value === saved)

@@ -23,8 +23,8 @@ import { SYSTEM_VIEWS, type SystemKind } from "./views";
 /** Con qué vista se abre el panel. */
 const START_KEY = "riel:vista-al-abrir";
 
-/** Con qué abre el panel: la pantalla de listas o una de las cuatro del sistema. */
-export type StartKind = "inicio" | SystemKind;
+/** Con qué abre el panel: una de las cuatro listas del sistema. */
+export type StartKind = SystemKind;
 
 /**
  * La vista con la que arranca el panel, o la pantalla de listas si no hay nada elegido.
@@ -38,8 +38,8 @@ export type StartKind = "inicio" | SystemKind;
  */
 export function startView(): StartKind {
   const saved = localStorage.getItem(START_KEY);
-  if (saved === "inicio") return saved;
-  return SYSTEM_VIEWS.some((each) => each.kind === saved) ? (saved as SystemKind) : "inicio";
+  // «inicio» era la pantalla de listas de la 1.0, que ya no existe: quien la tuviera cae en Hoy.
+  return SYSTEM_VIEWS.some((each) => each.kind === saved) ? (saved as SystemKind) : "hoy";
 }
 
 export interface Preferencias {

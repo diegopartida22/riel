@@ -80,7 +80,7 @@ const OWNERS: Record<string, string> = {
  * darle esos gestos sería prometer tres cosas que ninguna funciona. Lo que una fila de tarea gasta
  * a la izquierda en su casilla, esta lo gasta en la hora de arranque.
  */
-export function ClaudeSessions({ claude, onBack }: { claude: Claude; onBack: () => void }) {
+export function ClaudeSessions({ claude }: { claude: Claude }) {
   const { sessions, disk, loading, counting, error, now, reload, close } = claude;
   const [confirming, setConfirming] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -155,7 +155,6 @@ export function ClaudeSessions({ claude, onBack }: { claude: Claude; onBack: () 
             Volver a leer
           </button>
         }
-        onBack={onBack}
       />
 
       {error && <p className="notice notice--error">{error}</p>}

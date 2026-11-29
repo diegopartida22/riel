@@ -40,6 +40,11 @@ export interface TaskRowProps {
   onMenu?: (anchor: DOMRect) => void;
   /** Si el menú de esta fila está abierto: el `⋯` se queda a la vista mientras tanto. */
   menuOpen?: boolean;
+  /**
+   * Los dos días a los que se manda la tarea sin abrir nada (spec 21). Los decide la lista, que
+   * es quien sabe qué día es y qué vista se mira; sin ellos la fila no dibuja el hueco.
+   */
+  quick?: { label: string; title: string; onPick: () => void }[];
   /** El id que lleva el `tabIndex` de 0 de toda la lista (tabulación itinerante). */
   focused?: string | null;
   /** El id que se está editando en línea. Puede ser esta tarea o una de sus subtareas. */
@@ -85,6 +90,7 @@ export function TaskRow({
   onOpen,
   onMenu,
   menuOpen = false,
+  quick,
   focused,
   editing,
   onEditSave,
@@ -176,6 +182,28 @@ export function TaskRow({
               </span>
             )}
           </div>
+
+          {/* Mover de día es lo que más se le hace a una tarea después de escribirla, y detrás
+              del `⋯` costaba dos clics. Flotan sobre la esquina de la fila en vez de ocupar
+              ancho: con hueco propio el título se partiría distinto al pasar el puntero, y la
+              fila cambiaría de alto debajo de él. Fuera del Tab —la lista es de una sola
+              parada (`useRowKeys`)—; con el teclado el camino sigue siendo el menú. */}
+          {quick && quick.length > 0 && (
+            <span className="task-row__quick">
+              {quick.map(({ label, title, onPick }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="task-row__quick-item"
+                  title={title}
+                  tabIndex={-1}
+                  onClick={onPick}
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
+          )}
 
           {/* Se dibuja solo si tiene a quién avisar: un `⋯` sin menú detrás es una promesa que
               la fila no cumple. */}

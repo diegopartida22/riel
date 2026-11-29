@@ -1,5 +1,7 @@
+import { invoke } from "@tauri-apps/api/core";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import type { Project } from "../data";
 import { PALETTE, tint } from "../design/palette";
@@ -7,13 +9,22 @@ import { shortPath } from "../state/editors";
 import { ColorPicker } from "./ColorPicker";
 import { Folder, X } from "./icons";
 import { initialOf } from "./listas";
+import { ProjectMark } from "./ProjectMark";
+
+/** Lo que `sips` sabe reducir. Sin SVG: no lo rasteriza. */
+const IMAGENES = ["png", "jpg", "jpeg", "icns", "webp", "tiff"];
 
 export interface ProjectEditorProps {
   /** Nulo para uno nuevo. */
   project: Project | null;
   /** Cuántas tareas se quedarían sin proyecto al borrarlo. */
   pendingCount: number;
-  onSave: (name: string, color: string, folder: string | null) => Promise<boolean>;
+  onSave: (
+    name: string,
+    color: string,
+    folder: string | null,
+    logo: string | null,
+  ) => Promise<boolean>;
   onDelete: () => Promise<void>;
   /** Abre el panel del sistema para elegir carpeta. Nulo si se cerró sin elegir (spec 13). */
   onPickFolder: () => Promise<string | null>;
@@ -44,8 +55,49 @@ export function ProjectEditor({
   const [name, setName] = useState(project?.name ?? "");
   const [color, setColor] = useState(project?.color ?? PALETTE[0].light);
   const [folder, setFolder] = useState(project?.folder ?? null);
+  const [logo, setLogo] = useState(project?.logo ?? null);
+  /** El icono que ya hay en la carpeta vinculada, si hay alguno: es lo que se ofrece usar. */
+  const [found, setFound] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Se busca al cambiar de carpeta y no al pulsar: el renglón solo sale si hay algo que usar,
+  // y un botón que contesta «no encontré nada» es peor que no ofrecerlo.
+  useEffect(() => {
+    setFound(null);
+    if (!folder) return;
+    let vigente = true;
+    invoke<string | null>("find_project_logo", { folder }).then(
+      (data) => vigente && setFound(data),
+      (cause) => console.error(cause),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [folder]);
+
+  /**
+   * El panel de elegir archivo es una ventana del sistema: se lleva el foco, y sin levantar la
+   * bandera el panel de Riel se cerraría por debajo mientras se contesta (spec 4).
+   */
+  const pickLogo = async () => {
+    setLogoError(null);
+    await invoke("set_keep_open", { value: true }).catch((cause) => console.error(cause));
+    try {
+      const picked = await openDialog({
+        multiple: false,
+        filters: [{ name: "Imágenes", extensions: IMAGENES }],
+      });
+      if (typeof picked !== "string") return;
+      setLogo(await invoke<string>("project_logo", { path: picked }));
+    } catch (cause) {
+      console.error(cause);
+      setLogoError(typeof cause === "string" ? cause : "No se pudo leer esa imagen.");
+    } finally {
+      await invoke("set_keep_open", { value: false }).catch((cause) => console.error(cause));
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -53,7 +105,7 @@ export function ProjectEditor({
 
     setSaving(true);
     try {
-      if (await onSave(name.trim(), color, folder)) onClose();
+      if (await onSave(name.trim(), color, folder, logo)) onClose();
     } finally {
       setSaving(false);
     }
@@ -63,9 +115,13 @@ export function ProjectEditor({
     <form className="editor editor--project tinted" style={tint(color)} onSubmit={submit}>
       <h2 className="editor__title">{project ? "Editar proyecto" : "Nuevo proyecto"}</h2>
 
-      <span className="editor__badge" aria-hidden>
-        {name.trim() ? initialOf(name) : ""}
-      </span>
+      {logo ? (
+        <img className="editor__badge editor__badge--logo" src={logo} alt="" draggable={false} />
+      ) : (
+        <span className="editor__badge" aria-hidden>
+          {name.trim() ? initialOf(name) : ""}
+        </span>
+      )}
 
       <input
         type="text"
@@ -120,6 +176,41 @@ export function ProjectEditor({
           </>
         )}
       </div>
+
+      {/* El logo, con la gramática de la carpeta: se señala un archivo, no se teclea una ruta.
+          Lo que se guarda es la imagen ya reducida, así que mover o borrar el original después
+          no rompe nada. */}
+      <div className="editor__logo">
+        {logo === null ? (
+          <>
+            <button type="button" className="editor__link" onClick={() => void pickLogo()}>
+              Elegir un logo
+            </button>
+            {found && (
+              <button type="button" className="editor__link" onClick={() => setLogo(found)}>
+                <ProjectMark project={{ name, color, logo: found }} size={14} />
+                Usar el icono de la carpeta
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <button type="button" className="editor__link" onClick={() => void pickLogo()}>
+              <ProjectMark project={{ name, color, logo }} size={14} />
+              Cambiar el logo
+            </button>
+            <button
+              type="button"
+              className="editor__unlink"
+              aria-label="Quitar el logo"
+              onClick={() => setLogo(null)}
+            >
+              <X size={12} aria-hidden />
+            </button>
+          </>
+        )}
+      </div>
+      {logoError && <p className="editor__note">{logoError}</p>}
 
       <div className="editor__actions">
         {/* Eliminar en el extremo opuesto a Guardar, como en cualquier hoja del sistema: lo

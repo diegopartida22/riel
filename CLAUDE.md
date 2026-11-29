@@ -142,8 +142,8 @@ en `:root` y sobreescríbelos en `@media (prefers-color-scheme: dark)`.
 ```
                          claro                dark
 --ink-primary            #1C1C1E ／ 92%       #FFFFFF ／ 92%
---ink-secondary          #1C1C1E ／ 55%       #FFFFFF ／ 58%
---ink-tertiary           #1C1C1E ／ 32%       #FFFFFF ／ 36%
+--ink-secondary          #1C1C1E ／ 68%       #FFFFFF ／ 68%
+--ink-tertiary           #1C1C1E ／ 42%       #FFFFFF ／ 44%
 --ink-accent             #3A3A3C              #E8E8EA
 --layer-hover            #000000 ／ 5%        #FFFFFF ／ 7%
 --layer-selected         #000000 ／ 9%        #FFFFFF ／ 12%
@@ -155,6 +155,10 @@ en `:root` y sobreescríbelos en `@media (prefers-color-scheme: dark)`.
 --veil                   #F6F6F8 ／ 34%       #141416 ／ 42%
 --danger                 #C4483C              #E8695C
 ```
+
+`--ink-secondary` está al 68% y no al 55% de la 1.0: es la tinta de las notas y los datos a
+11px, y por debajo de eso no llegaba a 4.5:1 contra el vidrio. `--ink-tertiary` no se usa para
+texto que haya que leer: es de bordes de casilla y marcas.
 
 `--card-bg` es lo que agrupa sobre el vidrio: los mosaicos y la lista de proyectos de la
 pantalla de listas (§3.4), con el arco de 10px de un grupo de Ajustes del Sistema. Una veladura
@@ -209,7 +213,7 @@ se mueven, que es lo que las cifras tabulares conservan; el mono solo añadía e
 Escala, ceñida a propósito:
 
 ```
-título de lista      22px / peso 700        → color de la lista (§3.4)
+título de lista      24px / peso 700 / tracking -0.022em → color de la lista (§3.4)
 título en el detalle 15px / 1.3 / peso 600 / tracking -0.01em
 título de fila       13px / 1.35 / peso 400
 notas y metadatos    11px / 1.4  / peso 400  → --ink-secondary
@@ -230,75 +234,54 @@ el ancho entero.
 
 ```
 ┌──────────────────────────────────────────────┐
-│  ( ⌕ Buscar                         )    ⚙︎  │  48px
+│ (☀ Hoy 5 │ ▦ 7 │ ≡ 23 │ ✓)  ( ⌕ Buscar ) >_ ⚙︎ │  48px
+│ (● Infra 3) (▣ Riel 12) (● Casa 4) (+)       │  34px
 ├──────────────────────────────────────────────┤
-│  ┌─────────────────┐  ┌─────────────────┐    │
-│  │ (☀)          4  │  │ (▦)          7  │    │
-│  │ Hoy  2 vencidas │  │ Próximas        │    │
-│  └─────────────────┘  └─────────────────┘    │
-│  ┌─────────────────┐  ┌─────────────────┐    │
-│  │ (≡)         23  │  │ (✓)             │    │
-│  │ Todas           │  │ Completadas     │    │
-│  └─────────────────┘  └─────────────────┘    │
-│                                              │
-│  Mis proyectos                               │
-│  ┌──────────────────────────────────────┐    │
-│  │ (I)  Infra                       3 › │    │
-│  │ (R)  Riel                       12 › │    │
-│  │ (+)  Nuevo proyecto                  │    │
-│  └──────────────────────────────────────┘    │
-│  ┌──────────────────────────────────────┐    │
-│  │ (>_) Sesiones de Claude            › │    │
-│  └──────────────────────────────────────┘    │
+│  Hoy                                      5  │
+│  domingo 29 de noviembre       Pasar a hoy   │
+│  ┌ 10:00 ────┐ ┌ 13:00 ────┐ ┌ 16:30 ────┐   │
+│  │ Revisión  │ │ Comida    │ │ Demo      │   │
+│  └───────────┘ └───────────┘ └───────────┘   │
+│  ○ !! Renovar el dominio       Hoy Mañana ⋯  │
+│       vie 27  ● Infra                        │
+│  ○ Mandar la factura                         │
 ├──────────────────────────────────────────────┤
-│  (+) Nueva tarea                             │  44px
+│  (+) Nueva tarea para hoy                    │  44px
 └──────────────────────────────────────────────┘
 ```
 
-**La pantalla de listas es lo que se ve al abrir el panel**, y sustituye al riel de proyectos
-que tuvo hasta la 0.9. El riel era una columna de 44px que reconocía los proyectos solo por su
-color, y cobraba ese carácter en el ancho de todo lo demás: expandido, a la lista le quedaban
-260px y los títulos se cortaban a media frase. La queja que abrió el rediseño de la 1.0 era
-exactamente esa —las tareas no se podían leer enteras— y no tenía arreglo mientras una columna
-fija se comiera un tercio del panel. Ahora las listas tienen la pantalla entera para ellas, y
-entrar en una le da la pantalla entera a sus tareas. Es la forma de Recordatorios y de Notas, y
-la de casi cualquier cosa que el sistema enseñe en un sitio estrecho: se elige primero, se lee
-después.
+**La navegación está siempre arriba, y lo que se abre es ya una lista.** La 1.0 abría en una
+pantalla de listas —cuatro mosaicos y los proyectos en un grupo, como Recordatorios— que
+contestaba «qué hay» de un vistazo pero cobraba un clic por cada lectura: abrir el panel, elegir
+una lista, y solo entonces ver una tarea. En una ventana que se abre decenas de veces al día,
+ese clic es el más repetido de la app y no decide nada. La 1.1 sube esas mismas cuentas a la
+barra y deja el cuerpo entero para las tareas: el panel abre en Hoy.
 
-- **Arriba, los cuatro mosaicos del sistema**, en una rejilla de dos por dos sobre
-  `--card-bg`: el glifo en un disco de 26px del color de la lista (§3.1), el conteo grande
-  enfrente y el nombre debajo. Se lee primero cuánto y después de qué, que es el orden en que se
-  pregunta. Hoy dice además cuántas de esas ya vencieron, en `--danger` y pegado al nombre: es
-  la única cifra del mosaico que pide hacer algo, y escondida dentro del total no se
-  distinguiría de un día normal. Completadas no lleva cifra: es un archivo que solo crece, y un
-  número que sube cada vez que se cumple algo se leería como algo pendiente.
-- **Debajo, «Mis proyectos»**, un grupo de renglones sobre la misma veladura, con la hairline
-  entre ellos arrancando donde arranca el nombre, como en cualquier grupo del sistema. Cada
-  proyecto lleva **su inicial sobre su color**, en un disco de 22px: un disco sin letra se
-  distinguía de sus vecinos pero no decía cuál era. La inicial va por grafema, así que un
-  proyecto que empiece por un emoji enseña el emoji entero. Al otro extremo, los pendientes en
-  la fuente de datos y en `--ink-tertiary`, y un `›` que dice que se entra. Un proyecto sin
-  pendientes no enseña un cero: lo que se lee de una columna de números es cuál pesa, y un cero
-  repetido siete veces es ruido con forma de dato. El último renglón es «Nuevo proyecto».
-- **Aparte, en su propio grupo, «Sesiones de Claude»** (§17.6). No es una lista de tareas —ni
-  se completa nada ahí ni entra nada desde la captura— y el grupo separado dice justo eso.
+- **La barra, 48px**: las cuatro listas del sistema como un segmentado —la pista de las
+  preferencias de §8, con la elegida levantada—, la búsqueda, las sesiones de Claude (§17.6) y
+  el `⚙︎`. La lista elegida enseña glifo, nombre y cifra; las demás, glifo y cifra. Es lo que
+  deja sitio para que la búsqueda siga siendo un campo —una píldora de 28px con el anillo de
+  acento al enfocarla, como un `NSSearchField`— y no un icono. Completadas no lleva cifra: es un
+  archivo que solo crece, y un número que sube cada vez que se cumple algo se leería como algo
+  pendiente; en la barra se llama «Hechas», que es lo que cabe. La cifra de Hoy va en `--danger`
+  cuando hay algo de días anteriores: es lo único de la barra que pide hacer algo.
+- **La tira de proyectos, debajo**: una ficha por proyecto con su logo —o un punto de su color si
+  no tiene (§22)—, su nombre y lo pendiente. Un proyecto sin pendientes no enseña un cero: lo
+  que se lee de una fila de números es cuál pesa. La elegida se pinta del color de su proyecto,
+  que es el acento del panel mientras se está dentro (§3.1). Con más proyectos de los que caben
+  la tira se desplaza a lo ancho, y la elegida se trae sola a la vista. Al final, un `+` crea
+  uno. Es el riel de la 0.9 tumbado: aquel era una columna de 44px que cobraba su ancho a todos
+  los títulos y reconocía los proyectos solo por un color; a lo ancho cuesta menos de una fila y
+  cada proyecto se lee por su nombre.
 
-Un clic en un proyecto entra; un doble clic lo edita. Al pasar el puntero aparece un `⋯` en el
-hueco de la cuenta —que se desvanece al llegar él, la misma gramática que el `⋯` de una fila de
-tarea (§3.5), así que no se mueve nada— y abre un menú con Editar proyecto, Subir y Bajar. El
-clic derecho abre el mismo menú desde el puntero. Editar se hacía antes solo con clic derecho o
-doble clic sobre un disco, que son gestos que nadie encuentra si no se los cuentan. **El renglón
-entero es también la manija**: se arrastra para reordenar, y el umbral de 3px de `useReorder`
-deja convivir el arrastre con el clic que entra. Subir y Bajar acompañan al arrastre en vez de
-sustituirlo: son lo que hace que se sepa que se puede, y de paso lo dejan al alcance del teclado.
-↑↓ recorre los proyectos; los mosaicos no entran, porque son cuatro, están a la vista y ⌘1..4
-llega a ellos sin pasar por aquí.
+Un clic en una ficha entra; un doble clic edita el proyecto; el clic derecho abre su menú
+—Editar proyecto, Mover antes, Mover después— desde el puntero. ←→ recorre las fichas, que son
+una sola parada del tabulador como cualquier segmentado.
 
 **Dentro de una lista, el encabezado dice dónde se está**, y por eso es lo más grande del panel:
-un `‹` que vuelve a la pantalla de listas, el nombre a 22px y en peso 700 en el color de la
-lista, y lo pendiente al otro extremo en el mismo color y al mismo tamaño, porque es la otra
-mitad de la respuesta. El título arranca en la misma columna que el de las tareas: la flecha
-ocupa exactamente lo que en una fila ocupan su relleno y su casilla. Con el riel, eso lo decía un
+el nombre a 24px y en peso 700 en el color de la lista, y lo pendiente al otro extremo en el
+mismo color y al mismo tamaño, porque es la otra mitad de la respuesta. Sin flecha de vuelta:
+las listas están siempre arriba. El título arranca en la columna de las casillas. Con el riel, eso lo decía un
 disco de 22px marcado entre otros siete, y el nombre de la lista era un rótulo de 10px en
 versalitas que se leía como un adorno.
 
@@ -574,7 +557,7 @@ Espacio      completar / descompletar la tarea enfocada
 ⌘N           enfocar el campo de nueva tarea
 ⌘1..4        Hoy / Próximas / Todas / Completadas
 ⌘5           las sesiones de Claude (§17)
-⌘[  ·  ⌘0    volver a la pantalla de listas
+⌘[  ·  ⌘0    volver a la lista con la que abre el panel
 Esc          limpiar búsqueda, luego cerrar
 ⌘Z           deshacer la última acción destructiva
 ```
@@ -729,9 +712,8 @@ blanco que macOS pone encima; solo el editor de proyecto se pinta con el color q
 eligiendo.
 
 La vista al abrir se elige con los glifos de los mosaicos (§3.4), que es donde ya se
-aprendieron, y son cinco: la pantalla de listas, que es lo de fábrica, y las cuatro del sistema.
-Lo de fábrica es la pantalla de listas y no Hoy porque es la que contesta «qué hay» de un
-vistazo, con los conteos de todas; quien solo mira Hoy se ahorra un clic eligiéndola aquí. El
+aprendieron: las cuatro del sistema, con Hoy de fábrica: los conteos de todas están
+siempre en la barra (§3.4), así que abrir en la lista del día ya no esconde nada. El
 icono de la barra se elige con los glifos mismos a 18px, que es el tamaño al que macOS los
 dibuja: la previsualización no es una versión del glifo, es el glifo.
 
@@ -1971,3 +1953,27 @@ Reglas:
   reposo que es solo texto (§3.5); lo segundo es un gesto de pantalla táctil, y con un trackpad se
   confunde con el desplazamiento de la lista.
 
+---
+
+## 22. El logo de un proyecto
+
+Añadido en la 1.1. Un proyecto se reconocía por su color y su inicial, y con ocho colores curados
+dos proyectos acaban compartiendo uno. Casi todos los proyectos que tienen carpeta (§13) tienen
+ya un icono dentro de ella, y es lo que de verdad los distingue.
+
+```sql
+ALTER TABLE projects ADD COLUMN logo TEXT;   -- data URL PNG, 64 px de lado como mucho
+```
+
+Reglas:
+
+- **Se guarda la imagen, no la ruta.** Reducida a 64 px y como data URL, dentro de la fila: así
+  viaja con el export (§8) y no se rompe cuando la carpeta se mueve, que es justo lo que §13
+  dice que pasa con las rutas. A ese tamaño son unos pocos KB por proyecto.
+- **Se señala, no se teclea**, igual que la carpeta: el panel del sistema, o «Usar el icono de la
+  carpeta» cuando el proyecto tiene una y dentro hay un icono en alguno de los sitios de siempre.
+- **La reducción la hace `sips`, desde Rust.** Es del sistema, y evita meter un decodificador de
+  imágenes en el binario para una operación que se hace una vez por proyecto.
+- **Donde hay logo sustituye al punto o a la inicial; el color se queda.** El color sigue siendo
+  el acento dentro del proyecto (§3.1) y el punto de las filas: el logo nombra, el color tiñe.
+- El import lo acepta opcional y lo rechaza si no es una imagen o pasa de 200 KB.

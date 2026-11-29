@@ -40,7 +40,7 @@ const PRIORITIES: { value: Priority; label: string }[] = [
  * botón dos veces; lo que se quiere decir con él es «la semana que viene», y eso es el de
  * después.
  */
-function targets(today: string): { label: string; day: string | null }[] {
+export function targets(today: string): { label: string; day: string | null }[] {
   const tomorrow = nextDay(today);
   let monday = nextDay(tomorrow);
   while (new Date(`${monday}T00:00:00`).getDay() !== 1) monday = nextDay(monday);

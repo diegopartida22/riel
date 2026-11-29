@@ -9,8 +9,8 @@
 
   /* Tinta */
   --ink-primary: rgb(28 28 30 / 92%);
-  --ink-secondary: rgb(28 28 30 / 55%);
-  --ink-tertiary: rgb(28 28 30 / 32%);
+  --ink-secondary: rgb(28 28 30 / 68%);
+  --ink-tertiary: rgb(28 28 30 / 42%);
   --ink-accent: #3a3a3c;
   /* La tinta que se dibuja *encima* del acento — la palomita de una casilla llena. El acento
      neutro es oscuro en claro y claro en oscuro, así que su contraria se invierte con él: sin
@@ -114,7 +114,7 @@
 
   /* El título de una lista: lo que dice dónde se está, al tamaño al que macOS escribe el de una
      ventana con barra de herramientas grande. Es lo único de la pantalla que se lee desde lejos. */
-  --text-display: 22px;
+  --text-display: 24px;
   /* El título de la tarea abierta en el detalle, y los números de los mosaicos. */
   --text-headline: 15px;
   --text-title: 13px;
@@ -167,8 +167,8 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --ink-primary: rgb(255 255 255 / 92%);
-    --ink-secondary: rgb(255 255 255 / 58%);
-    --ink-tertiary: rgb(255 255 255 / 36%);
+    --ink-secondary: rgb(255 255 255 / 68%);
+    --ink-tertiary: rgb(255 255 255 / 44%);
     --ink-accent: #e8e8ea;
     --on-accent: #1c1c1e;
 

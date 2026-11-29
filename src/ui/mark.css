@@ -1,0 +1,47 @@
+/* La marca de un proyecto (`ProjectMark`): logo o disco de color, al tamaño que pida quien la
+   monta. El tamaño va en línea; aquí solo la forma. */
+
+.project-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* El arco de un icono de app a escala, para que un logo cuadrado no se lea como una foto. */
+.project-mark--logo {
+  border-radius: 24%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+
+.project-mark--disc {
+  border-radius: 50%;
+  background: var(--project);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--on-project);
+}
+
+/* ── El renglón del logo en el editor de proyecto ────────────────────────────────────── */
+
+.editor__logo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.editor__badge--logo {
+  border-radius: 24%;
+  background: none;
+  box-shadow: none;
+  object-fit: contain;
+}
+
+.editor__note {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--danger);
+}

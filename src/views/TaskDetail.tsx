@@ -21,6 +21,12 @@ export interface TaskDetailProps {
   /** Borra una subtarea. Es reponible con ⌘Z, como cualquier otro borrado. */
   onRemoveSubtask: (id: string) => void;
   onClose: () => void;
+  /**
+   * Cierto cuando va dentro de la lista, en el sitio de su fila (`TaskList`). La tarjeta la pone
+   * la lista; aquí cambia lo que sobra dentro de ella: no hay a dónde «Volver», así que cerrar
+   * es un botón junto al título.
+   */
+  inline?: boolean;
 }
 
 const PRIORITIES: { value: Priority; label: string }[] = [
@@ -30,9 +36,10 @@ const PRIORITIES: { value: Priority; label: string }[] = [
 ];
 
 /**
- * El detalle de una tarea. Ocupa el área de contenido, igual que el editor de proyecto: en un
- * panel de 440px no hay sitio para una capa sobre otra, y el velo que haría falta para
- * separarlas apagaría el vidrio.
+ * El detalle de una tarea. Lo normal es que se abra en su sitio, como una tarjeta dentro de la
+ * lista (`inline`), para no perder de vista lo que va antes y después. Abierta desde donde no
+ * hay fila que agrandar —un resultado de búsqueda— ocupa el área de contenido, igual que el
+ * editor de proyecto.
  *
  * Existe por una razón concreta: en la lista el título y la nota van a una línea con elipsis
  * —es lo que mantiene el ritmo vertical y lo que permite trazar el tachado de un extremo a
@@ -54,6 +61,7 @@ export function TaskDetail({
   onAddSubtask,
   onRemoveSubtask,
   onClose,
+  inline = false,
 }: TaskDetailProps) {
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes ?? "");
@@ -82,11 +90,13 @@ export function TaskDetail({
   };
 
   return (
-    <div className="detail tinted" style={tint(project?.color)}>
-      <button type="button" className="detail__back" onClick={onClose}>
-        <ChevronLeft size={14} aria-hidden />
-        Volver
-      </button>
+    <div className={`detail tinted${inline ? " detail--inline" : ""}`} style={tint(project?.color)}>
+      {!inline && (
+        <button type="button" className="detail__back" onClick={onClose}>
+          <ChevronLeft size={14} aria-hidden />
+          Volver
+        </button>
+      )}
 
       <div className="detail__head">
         <Checkbox
@@ -102,6 +112,17 @@ export function TaskDetail({
           onChange={setTitle}
           onBlur={commitTitle}
         />
+        {inline && (
+          <button
+            type="button"
+            className="detail__close"
+            title="Cerrar (Esc)"
+            aria-label="Cerrar el detalle"
+            onClick={onClose}
+          >
+            <X size={12} aria-hidden />
+          </button>
+        )}
       </div>
 
       <Grow

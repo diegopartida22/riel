@@ -1,8 +1,18 @@
-import { Search, Settings, X } from "./icons";
+import type { ViewCounts } from "../data";
+import { SYSTEM_VIEWS, type SystemKind } from "../state/views";
+import { Search, Settings, Terminal, X } from "./icons";
+import { SYSTEM_ICONS } from "./listas";
 
 export interface TopBarProps {
   query: string;
   onQuery: (query: string) => void;
+  /** La lista del sistema que se está mirando, o nula si lo que hay delante es otra cosa. */
+  active: SystemKind | null;
+  /** Lo pendiente de cada lista, para la cifra de su pestaña. */
+  counts: ViewCounts;
+  onView: (kind: SystemKind) => void;
+  sessionsOpen: boolean;
+  onSessions: () => void;
   /** Recibe el rectángulo del `⚙︎` para anclar el popover. */
   onSettings: (anchor: DOMRect) => void;
   settingsOpen: boolean;
@@ -11,16 +21,29 @@ export interface TopBarProps {
   ref?: React.Ref<HTMLInputElement>;
 }
 
+/** En la barra «Completadas» no cabe entera junto a la búsqueda; el encabezado sí la dice. */
+const SHORT: Partial<Record<SystemKind, string>> = { completadas: "Hechas" };
+
 /**
- * La barra de 48px de la sección 3.4: la búsqueda a la izquierda y los ajustes a la derecha.
+ * La barra de arriba (spec 3.4): las cuatro listas del sistema, la búsqueda, las sesiones de
+ * Claude y los ajustes. Siempre a la vista.
  *
- * El campo no lleva caja. Es el mismo criterio que el de captura del pie: encuadrar un campo
- * que ocupa todo el ancho de un panel de vidrio lo apaga, y aquí el icono de lupa ya dice
- * dónde se escribe. La hairline de abajo es lo único que separa la barra de la lista.
+ * Sustituye a la pantalla de listas de la 1.0. Aquella contestaba «qué hay» con cuatro mosaicos,
+ * pero cobraba un clic por cada lectura: se abría el panel, se elegía una lista y solo entonces
+ * se veía una tarea. Las mismas cuatro cuentas caben aquí arriba como pestañas, y lo que se
+ * abre debajo es ya la lista.
+ *
+ * La elegida enseña su nombre; las demás, su glifo y su cifra. Es lo que deja sitio para que la
+ * búsqueda siga siendo un campo y no un icono — escribir es más rápido que acertarle a una lupa.
  */
 export function TopBar({
   query,
   onQuery,
+  active,
+  counts,
+  onView,
+  sessionsOpen,
+  onSessions,
   onSettings,
   settingsOpen,
   updateReady,
@@ -28,9 +51,39 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="topbar">
+      <nav className="views" aria-label="Listas">
+        {SYSTEM_VIEWS.map(({ kind, label }, index) => {
+          const Icon = SYSTEM_ICONS[kind];
+          const on = active === kind;
+          // Completadas no lleva cifra: es un archivo que solo crece, y un número que sube cada
+          // vez que se cumple algo se leería como algo pendiente.
+          const count = kind === "completadas" ? 0 : counts[kind];
+          const overdue = kind === "hoy" && counts.vencidas > 0;
+          return (
+            <button
+              key={kind}
+              type="button"
+              className={`views__tab${on ? " is-on" : ""}`}
+              aria-pressed={on}
+              aria-label={count ? `${label}: ${count}` : label}
+              title={`${label} (⌘${index + 1})`}
+              onClick={() => onView(kind)}
+            >
+              <Icon size={14} aria-hidden />
+              {on && <span className="views__name">{SHORT[kind] ?? label}</span>}
+              {count > 0 && (
+                <span className={`views__count${overdue ? " is-overdue" : ""}`} aria-hidden>
+                  {count > 999 ? "999+" : count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Un campo con su forma, como el buscador de cualquier ventana del sistema: la lupa, el
-          texto y la equis dentro de la misma píldora. Sin caja, el renglón de arriba se leía
-          como una línea más de la lista. Es un `label` para que pulsar la lupa también enfoque. */}
+          texto y la equis dentro de la misma píldora. Es un `label` para que pulsar la lupa
+          también enfoque. */}
       <label className="topbar__search">
         <Search className="topbar__glass" size={13} aria-hidden />
 
@@ -49,8 +102,8 @@ export function TopBar({
           onChange={(event) => onQuery(event.target.value)}
         />
 
-        {/* La equis solo existe cuando hay algo que borrar: en reposo la barra es un icono y un
-            texto, y nada más. Escape hace lo mismo sin tener que apuntarle. */}
+        {/* La equis solo existe cuando hay algo que borrar. Escape hace lo mismo sin tener que
+            apuntarle. */}
         {query && (
           <button
             type="button"
@@ -63,10 +116,22 @@ export function TopBar({
         )}
       </label>
 
-      {/* El punto es todo el aviso que se da de una versión nueva. Un banner sobre la lista
-          interrumpiría lo que se vino a hacer, y sin nada nadie abriría Ajustes nunca. Va en
-          la tinta de acento neutra incluso dentro de un proyecto: la actualización no es del
-          proyecto que se esté mirando, y teñirla de su color diría que sí. */}
+      {/* Aparte de las listas, porque no es una (spec 17.6): ni se completa nada ahí ni entra
+          nada desde la captura. */}
+      <button
+        type="button"
+        className={`topbar__gear${sessionsOpen ? " is-open" : ""}`}
+        aria-label="Sesiones de Claude"
+        aria-pressed={sessionsOpen}
+        title="Sesiones de Claude (⌘5)"
+        onClick={onSessions}
+      >
+        <Terminal size={15} aria-hidden />
+      </button>
+
+      {/* El punto es todo el aviso que se da de una versión nueva. Va en la tinta de acento
+          neutra incluso dentro de un proyecto: la actualización no es del proyecto que se esté
+          mirando, y teñirla de su color diría que sí. */}
       <button
         type="button"
         className={`topbar__gear${settingsOpen ? " is-open" : ""}${updateReady ? " has-update" : ""}`}

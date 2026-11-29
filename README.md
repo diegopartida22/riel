@@ -3,18 +3,18 @@
 Tareas en la barra de menú de macOS. Un clic en el icono abre un panel de vidrio para
 capturar, organizar y completar. Sin Dock, sin cuenta, sin red.
 
-> **Estado: v1.0.0.** Solo para Apple Silicon. Lo que hay funciona; lo que
+> **Estado: v1.1.0.** Solo para Apple Silicon. Lo que hay funciona; lo que
 > falta está anotado abajo sin adornos.
 
 ## Qué hace
 
 - Tareas con notas, fecha, hora, prioridad, proyecto y un nivel de subtareas, enseñadas
   enteras: el título parte en los renglones que haga falta y las notas asoman debajo.
-- Una pantalla de listas al abrir, como la de Recordatorios: Hoy, Próximas, Todas y
-  Completadas en mosaicos con su cuenta, y debajo tus proyectos, cada uno con su color y su
-  inicial. Se reordenan arrastrando y se editan desde su `⋯`.
-- Mover de día sin abrir nada —Hoy, Mañana, Lunes o Sin fecha desde el `⋯` de la fila— y
-  traer de golpe lo vencido a hoy.
+- Las listas siempre arriba: Hoy, Próximas, Todas y Completadas como pestañas con su cuenta, y
+  debajo una tira con tus proyectos, cada uno con su logo o su color. El panel abre en Hoy.
+- El detalle de una tarea se abre en su sitio, dentro de la lista, sin salir de ella.
+- Mover de día sin abrir nada —Hoy y Mañana al pasar el puntero por la fila, y Lunes o Sin
+  fecha desde su `⋯`— y traer de golpe lo vencido a hoy.
 - Captura en lenguaje natural: `Renovar dominio mañana 10:00 @infra !!` crea la tarea con la
   fecha, la hora, el proyecto y la prioridad ya puestas, y el título limpio. Una `/` abre el
   menú de comandos, que enseña esa gramática mientras la escribe por ti.
@@ -57,25 +57,13 @@ vibrancy heredado.
 
 ## Instalar
 
-Baja `Riel_1.0.0_aarch64.dmg` de la
+Baja `Riel_1.1.0_aarch64.dmg` de la
 [última release](https://github.com/diegopartida22/riel/releases/latest). Es solo para Apple
 Silicon: en una Mac Intel no abre.
 
-La app va firmada con una identidad de desarrollo de Apple, pero **no notarizada** —la
-notarización pide una cuenta de desarrollador de pago—, así que macOS va a negarse a abrirla
-la primera vez:
-
-1. Arrastra `Riel.app` a Aplicaciones y ábrela con doble clic.
-2. macOS dice que no puede comprobar que no contenga software malicioso. Acepta.
-3. Ve a Ajustes del Sistema → Privacidad y seguridad, baja hasta el aviso de Riel y pulsa
-   **Abrir de todos modos**.
-
-Desde macOS 15 el atajo de clic derecho → Abrir ya no sirve para esto; hay que pasar por
-Ajustes del Sistema. Desde la terminal, `xattr -dr com.apple.quarantine /Applications/Riel.app`
-hace lo mismo de una vez.
-
-Esto es solo la primera vez. Las actualizaciones las baja la propia app y no pasan por el
-navegador, así que macOS no les pone la cuarentena y entran sin volver a preguntar nada.
+La app va firmada con Developer ID y **notarizada por Apple**, así que abre sin avisos de
+Gatekeeper: abre el `.dmg`, arrastra `Riel.app` a Aplicaciones y ábrela con doble clic. El
+icono aparece en la barra de menú, no en el Dock.
 
 ### Sobre las notificaciones
 
@@ -137,6 +125,11 @@ comportamiento del panel y los criterios de aceptación. Una regla gobierna el r
 no tiene color de acento propio.** Usa el que elegiste en Ajustes del Sistema, y dentro de un
 proyecto manda el color del proyecto. Ningún hex de acento va escrito en el código: lo lee
 Rust de `NSColor.controlAccentColor` y lo publica al CSS.
+
+La 1.1 subió la navegación a la barra: la pantalla de listas de la 1.0 cobraba un clic por cada
+lectura, y ahora las listas y los proyectos están siempre a la vista y lo que se abre es ya Hoy.
+Los proyectos llevan logo, la tarea se abre dentro de la lista, y el icono dejó de dibujar el
+riel de discos que ya no existía: es una casilla cumplida sobre un riel.
 
 La 1.0 rehízo el panel entero. El riel de discos de color se fue —se comía un tercio del
 ancho y por eso los títulos se cortaban a media frase— y en su lugar está la pantalla de

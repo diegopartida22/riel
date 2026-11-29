@@ -10,6 +10,8 @@ export interface Project {
   color: string;
   /** La carpeta vinculada, absoluta y sin abreviar (spec 13). Nula en la mayoría. */
   folder: string | null;
+  /** El logo, como data URL PNG de 64 px como mucho. Nulo en la mayoría: manda la inicial. */
+  logo: string | null;
   position: number;
   createdAt: string;
 }

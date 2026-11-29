@@ -17,9 +17,9 @@ import { acceptsNew, viewKey, type View } from "./state/views";
 import { Composer } from "./ui/Composer";
 import { useFocoDeTeclado } from "./ui/foco";
 import { ImportSheet } from "./ui/ImportSheet";
-import { Inicio } from "./ui/Inicio";
 import { PrefsSheet } from "./ui/PrefsSheet";
 import { ProjectEditor } from "./ui/ProjectEditor";
+import { ProjectStrip } from "./ui/ProjectStrip";
 import { RemindersSheet } from "./ui/RemindersSheet";
 import { SettingsPopover } from "./ui/SettingsPopover";
 import { TopBar } from "./ui/TopBar";
@@ -36,8 +36,8 @@ type Editing = { project: Project | null } | null;
 const NUMBERED = ["hoy", "proximas", "todas", "completadas"] as const;
 
 /**
- * El panel: la búsqueda arriba, la captura abajo y en medio una pantalla a la vez — la de
- * listas, una lista, o la capa que se haya abierto encima (spec 3.4).
+ * El panel: la navegación arriba —las listas, la búsqueda y los proyectos—, la captura abajo y
+ * en medio una lista o la capa que se haya abierto encima (spec 3.4).
  */
 export default function App() {
   const riel = useRiel();
@@ -66,12 +66,6 @@ export default function App() {
   // presupuesto entero del criterio 1, y al abrir Hoy no hay ahí nada que mirar (spec 17.6).
   const claude = useClaude(sessions);
   const [wantsCapture, setWantsCapture] = useState(false);
-  /**
-   * Si se está en la pantalla de listas y no dentro de una. Es un estado aparte de la vista y
-   * no una vista más, porque la pantalla de listas no lee tareas: la vista de `useRiel` sigue
-   * siendo la última en la que se entró, y es la que se vuelve a leer al entrar en otra.
-   */
-  const [inicio, setInicio] = useState(() => prefs.startView === "inicio");
 
   useFocoDeTeclado();
 
@@ -104,21 +98,37 @@ export default function App() {
    * en el que `despejar` la deja. Dicho una vez, porque la lista de capas escrita a mano en cada
    * sitio es la que se quedó corta tres veces.
    */
-  const despejado =
-    !editing && !importing && !picking && !tuning && !removing && !sessions && !riel.detail;
+  /**
+   * Si la tarea abierta se lee en su sitio, dentro de la lista, y no a pantalla completa. Es lo
+   * de siempre salvo cuando la fila no está a la vista —abierta desde un resultado de búsqueda—:
+   * ahí no hay sitio en el que abrirla.
+   */
+  const detalleEnLinea =
+    !!riel.detail && !riel.searching && riel.tasks.some((each) => each.id === riel.detail?.id);
+  const detalleAparte = !!riel.detail && !detalleEnLinea;
 
-  /** Entrar en una lista desde la pantalla de listas, o saltar a ella con ⌘1..4. */
+  const despejado =
+    !editing && !importing && !picking && !tuning && !removing && !sessions && !detalleAparte;
+
+  /** Entrar en una lista: desde la barra, desde la tira de proyectos o con ⌘1..4. */
   const irA = (view: View) => {
     despejar();
     riel.select(view);
-    setInicio(false);
   };
 
-  /** La flecha de cada encabezado, ⌘[ y ⌘0: de vuelta a la pantalla de listas. */
+  /** ⌘[ y ⌘0: de vuelta a la lista con la que abre el panel. */
   const volver = () => {
     despejar();
+    riel.select({ kind: prefs.startView });
+  };
+
+  /** El apartado de Claude: se abre y se cierra desde su botón de la barra, y con ⌘5. */
+  const verSesiones = () => {
+    const abierto = sessions;
+    despejar();
+    // La búsqueda es de tareas y aquí no hay ninguna (spec 17.6).
     riel.setQuery("");
-    setInicio(true);
+    setSessions(!abierto);
   };
 
   /**
@@ -144,13 +154,11 @@ export default function App() {
             ? "sesiones"
             : editing
               ? `proyecto:${editing.project?.id ?? "nuevo"}`
-              : riel.detail
+              : riel.detail && detalleAparte
                 ? `tarea:${riel.detail.id}`
                 : riel.searching
                   ? "buscar"
-                  : inicio
-                    ? "inicio"
-                    : `vista:${viewKey(riel.view)}`;
+                  : `vista:${viewKey(riel.view)}`;
   const body = useRef<HTMLElement>(null);
   const capaAnterior = useRef(capa);
   useEffect(() => {
@@ -169,8 +177,8 @@ export default function App() {
   }, [riel.firstRun]);
 
   /**
-   * Cada apertura del panel lo devuelve a la vista elegida en Ajustes —la pantalla de listas, de
-   * fábrica— y limpia lo que hubiera encima: búsqueda, detalle, editor de proyecto.
+   * Cada apertura del panel lo devuelve a la vista elegida en Ajustes —Hoy, de fábrica— y
+   * limpia lo que hubiera encima: búsqueda, detalle, editor de proyecto.
    *
    * El panel no se cierra, se oculta, así que sin esto reabrirlo te devuelve exactamente donde
    * lo dejaste — que en una ventana normal sería lo correcto, pero esta se abre y se cierra
@@ -194,15 +202,7 @@ export default function App() {
       setTuning(false);
       setRemoving(false);
       setSessions(false);
-      if (startView === "inicio") {
-        // `select` por lo que limpia y no por la vista: con la pantalla de listas delante no
-        // se lee ninguna, así que dejar la última puesta no cuesta nada.
-        select({ kind: "hoy" });
-        setInicio(true);
-      } else {
-        select({ kind: startView });
-        setInicio(false);
-      }
+      select({ kind: startView });
     });
     return () => {
       void unlisten.then((off) => off());
@@ -241,7 +241,6 @@ export default function App() {
     tuning,
     removing,
     sessions,
-    inicio,
     riel.detail,
     riel.view,
   ]);
@@ -259,7 +258,7 @@ export default function App() {
    * Un `keydown` se atiende siempre después de que los efectos se hayan vaciado, así que lo que
    * lee el oyente es lo del render que se acaba de pintar.
    */
-  const keyState = { riel, editing, importing, picking, tuning, removing, inicio, despejar, irA, volver };
+  const keyState = { riel, editing, importing, picking, tuning, removing, despejar, irA, volver, verSesiones };
   const teclado = useRef(keyState);
   useEffect(() => {
     teclado.current = keyState;
@@ -281,7 +280,7 @@ export default function App() {
    */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const { riel, editing, importing, picking, tuning, removing, inicio, despejar, irA, volver } =
+      const { riel, editing, importing, picking, tuning, removing, despejar, irA, volver, verSesiones } =
         teclado.current;
 
       if (event.key === "Escape") {
@@ -327,9 +326,8 @@ export default function App() {
         event.preventDefault();
         despejar();
         // En Completadas no hay campo de captura, y una tecla que no hace nada es peor que una
-        // que te mueve: ⌘N lleva a la vista donde siempre se puede agregar. En la pantalla de
-        // listas sí lo hay, y ahí se queda.
-        if (!inicio && !acceptsNew(riel.view)) irA({ kind: "hoy" });
+        // que te mueve: ⌘N lleva a la vista donde siempre se puede agregar.
+        if (!acceptsNew(riel.view)) irA({ kind: "hoy" });
         setWantsCapture(true);
         return;
       }
@@ -344,9 +342,7 @@ export default function App() {
       // y no tiene sitio en ella.
       if (event.key === "5") {
         event.preventDefault();
-        despejar();
-        riel.setQuery("");
-        setSessions(true);
+        verSesiones();
         return;
       }
 
@@ -362,20 +358,40 @@ export default function App() {
   }, []);
 
   // Dentro de un proyecto, el acento de todo el panel es el suyo (spec 3.1). Fuera, se queda
-  // el del sistema y el color solo aparece en el punto de cada fila. La pantalla de listas no
-  // está dentro de ninguno aunque la última vista leída sea uno.
-  const project =
-    riel.view.kind === "proyecto" && !inicio ? riel.projectsById.get(riel.view.id) : undefined;
+  // el del sistema y el color solo aparece en el punto de cada fila.
+  const project = riel.view.kind === "proyecto" ? riel.projectsById.get(riel.view.id) : undefined;
   const tinted = project && !editing && !sessions;
 
   /** Lo que dice el pie antes de escribir: a dónde va a caer la tarea si el texto no lo dice. */
-  const placeholder = inicio
-    ? "Nueva tarea"
-    : riel.view.kind === "hoy"
+  const placeholder =
+    riel.view.kind === "hoy"
       ? "Nueva tarea para hoy"
-      : project
-        ? `Nueva tarea en ${project.name}`
-        : "Nueva tarea";
+      : riel.view.kind === "proximas"
+        ? "Nueva tarea para mañana"
+        : project
+          ? `Nueva tarea en ${project.name}`
+          : "Nueva tarea";
+
+  /** Lo que la barra y la tira marcan como elegido: nada, si lo que hay delante no es una lista. */
+  const enLista = despejado && !riel.searching;
+
+  /** El detalle de una tarea: en su fila de la lista, o a pantalla completa si no la hay. */
+  const detalle = (task: NonNullable<typeof riel.detail>, inline: boolean) => (
+    <TaskDetail
+      key={task.id}
+      inline={inline}
+      task={task}
+      project={task.projectId ? (riel.projectsById.get(task.projectId) ?? null) : null}
+      projects={riel.projects}
+      today={riel.today}
+      onPatch={(values) => void riel.patch(task.id, values)}
+      onToggle={riel.toggle}
+      onDelete={() => void riel.remove(task.id)}
+      onAddSubtask={(title) => riel.addSubtask(task.id, title)}
+      onRemoveSubtask={(id) => void riel.remove(id)}
+      onClose={riel.closeDetail}
+    />
+  );
 
   return (
     <div
@@ -390,6 +406,11 @@ export default function App() {
       <TopBar
         ref={field}
         query={riel.query}
+        active={enLista && riel.view.kind !== "proyecto" ? riel.view.kind : null}
+        counts={riel.viewCounts}
+        onView={(kind) => irA({ kind })}
+        sessionsOpen={sessions}
+        onSessions={verSesiones}
         settingsOpen={settings !== null}
         updateReady={updates.state.stage === "disponible"}
         onQuery={(value) => {
@@ -399,6 +420,22 @@ export default function App() {
           riel.setQuery(value);
         }}
         onSettings={(anchor) => setSettings((current) => (current ? null : anchor))}
+      />
+
+      <ProjectStrip
+        projects={riel.projects}
+        counts={riel.counts}
+        activeId={enLista && riel.view.kind === "proyecto" ? riel.view.id : null}
+        onSelect={(id) => irA({ kind: "proyecto", id })}
+        onNew={() => {
+          despejar();
+          setEditing({ project: null });
+        }}
+        onEdit={(target) => {
+          despejar();
+          setEditing({ project: target });
+        }}
+        onReorder={riel.reorderProject}
       />
 
       {settings && (
@@ -480,7 +517,7 @@ export default function App() {
               }}
             />
           ) : sessions ? (
-            <ClaudeSessions claude={claude} onBack={volver} />
+            <ClaudeSessions claude={claude} />
           ) : editing ? (
             <ProjectEditor
               key={editing.project?.id ?? "nuevo"}
@@ -488,45 +525,19 @@ export default function App() {
               pendingCount={
                 editing.project ? (riel.counts.get(editing.project.id) ?? 0) : 0
               }
-              onSave={async (name, color, folder) => {
-                const saved = await riel.saveProject(editing.project, name, color, folder);
-                // Uno nuevo se abre al guardarlo: se crea un proyecto para meterle tareas, y
-                // dejarlo en la pantalla de listas obligaría a buscarlo para entrar.
-                if (saved && !editing.project) setInicio(false);
-                return saved;
-              }}
+              onSave={(name, color, folder, logo) =>
+                riel.saveProject(editing.project, name, color, folder, logo)
+              }
               onPickFolder={dev.pickFolder}
               onDelete={async () => {
                 const gone = editing.project;
                 if (gone) await riel.removeProject(gone.id);
                 setEditing(null);
-                // Borrado desde dentro, no queda lista en la que estar.
-                if (gone && riel.view.kind === "proyecto" && riel.view.id === gone.id) {
-                  setInicio(true);
-                }
               }}
               onClose={() => setEditing(null)}
             />
-          ) : riel.detail ? (
-            <TaskDetail
-              key={riel.detail.id}
-              task={riel.detail}
-              project={
-                riel.detail.projectId
-                  ? (riel.projectsById.get(riel.detail.projectId) ?? null)
-                  : null
-              }
-              projects={riel.projects}
-              today={riel.today}
-              onPatch={(values) => riel.detail && void riel.patch(riel.detail.id, values)}
-              onToggle={riel.toggle}
-              onDelete={() => riel.detail && void riel.remove(riel.detail.id)}
-              onAddSubtask={(title) =>
-                riel.detail ? riel.addSubtask(riel.detail.id, title) : Promise.resolve(false)
-              }
-              onRemoveSubtask={(id) => void riel.remove(id)}
-              onClose={riel.closeDetail}
-            />
+          ) : riel.detail && detalleAparte ? (
+            detalle(riel.detail, false)
           ) : riel.searching ? (
             /* Va después del detalle: abrir una tarea desde un resultado tiene que llevar al
                detalle sin borrar la consulta, para que cerrarlo devuelva a la misma lista. */
@@ -540,28 +551,6 @@ export default function App() {
               leaving={riel.leaving}
               toggle={riel.toggle}
               onOpen={riel.openDetail}
-            />
-          ) : inicio ? (
-            <Inicio
-              projects={riel.projects}
-              counts={riel.counts}
-              viewCounts={riel.viewCounts}
-              onSelect={irA}
-              onSessions={() => {
-                despejar();
-                // La búsqueda es de tareas y aquí no hay ninguna (spec 17.6).
-                riel.setQuery("");
-                setSessions(true);
-              }}
-              onNewProject={() => {
-                despejar();
-                setEditing({ project: null });
-              }}
-              onEditProject={(target) => {
-                despejar();
-                setEditing({ project: target });
-              }}
-              onReorder={riel.reorderProject}
             />
           ) : (
             <TaskList
@@ -591,7 +580,8 @@ export default function App() {
               editorName={dev.editor?.name}
               onOpenFolder={dev.openFolder}
               events={agenda.events}
-              onBack={volver}
+              detail={detalleEnLinea ? riel.detail : null}
+              renderDetail={(task) => detalle(task, true)}
               onEditProject={(target) => {
                 despejar();
                 setEditing({ project: target });
@@ -605,16 +595,14 @@ export default function App() {
         {/* El pie no captura mientras hay una capa delante —editar un proyecto, importar, elegir
             listas, las preferencias, desinstalar— ni leyendo el detalle de una tarea: en ninguna
             hay lista a la que agregar. */}
-        {despejado && (inicio || acceptsNew(riel.view)) && (
+        {despejado && acceptsNew(riel.view) && (
           <Composer
             ref={composer}
             firstRun={riel.firstRun}
             placeholder={placeholder}
             projects={riel.projects}
             today={riel.today}
-            // Desde la pantalla de listas no hay vista de la que heredar, por lo mismo que un
-            // `riel://` (spec 14): lo que el texto no diga, no lo pone nadie.
-            onAdd={(draft) => riel.add(draft, !inicio)}
+            onAdd={(draft) => riel.add(draft, true)}
           />
         )}
       </div>

@@ -4,7 +4,7 @@
 //! así que nunca hay que mantener una variante clara y otra oscura. Dos pesos de glifo,
 //! sin badge numérico: contorno cuando no hay nada vencido, relleno cuando sí.
 //!
-//! Cuál de los cinco glifos se dibuja se elige en Ajustes. Los diez PNG los genera
+//! Cuál de los seis glifos se dibuja se elige en Ajustes. Los doce PNG los genera
 //! `scripts/make-tray-icons.mjs` y viajan dentro del binario: son 3 KB en total, y buscarlos
 //! en disco solo añadiría una forma de que el icono no aparezca.
 
@@ -25,6 +25,11 @@ pub const TRAY_ID: &str = "riel";
 /// El nombre es el que manda el frontend y el que sale en Ajustes; que coincida con el del
 /// archivo es a propósito, para que agregar un glifo sea una línea aquí y una allá.
 const GLYPHS: &[(&str, &[u8], &[u8])] = &[
+    (
+        "riel",
+        include_bytes!("../icons/tray-riel-outline.png"),
+        include_bytes!("../icons/tray-riel-filled.png"),
+    ),
     (
         "casilla",
         include_bytes!("../icons/tray-casilla-outline.png"),

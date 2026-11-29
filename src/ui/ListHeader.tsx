@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { tint } from "../design/palette";
-import { ChevronLeft } from "./icons";
 
 export interface ListHeaderProps {
   title: string;
@@ -13,12 +12,11 @@ export interface ListHeaderProps {
   subtitle?: ReactNode;
   /** Botones de texto al otro extremo del renglón de abajo. */
   actions?: ReactNode;
-  onBack: () => void;
 }
 
 /**
- * El encabezado de una lista: la flecha que vuelve a la pantalla de listas, el nombre en grande
- * y en su color, y lo que queda pendiente al otro extremo (spec 3.4).
+ * El encabezado de una lista: el nombre en grande y en su color, y lo que queda pendiente al
+ * otro extremo (spec 3.4). Sin flecha de vuelta: las listas están siempre arriba, en la barra.
  *
  * Es lo que dice dónde se está, y por eso es lo más grande del panel. Con el riel eso lo decía
  * un disco de 22px marcado entre otros siete, y el nombre de la lista era un rótulo de 10px en
@@ -29,22 +27,13 @@ export interface ListHeaderProps {
  * proyecto, y las acciones que antes colgaban del rótulo — «Pasar a hoy», abrir en el editor,
  * editar el proyecto. En texto y no en glifos sueltos: son acciones que se leen antes de pulsar.
  */
-export function ListHeader({ title, color, count, subtitle, actions, onBack }: ListHeaderProps) {
+export function ListHeader({ title, color, count, subtitle, actions }: ListHeaderProps) {
   return (
     <header
       className={`list-header tinted${color ? "" : " list-header--app"}`}
       style={color ? tint(color) : undefined}
     >
       <div className="list-header__top">
-        <button
-          type="button"
-          className="list-header__back"
-          title="Listas (⌘[)"
-          aria-label="Volver a las listas"
-          onClick={onBack}
-        >
-          <ChevronLeft size={15} aria-hidden />
-        </button>
         <h1 className="list-header__title">{title}</h1>
         {/* Fuera del árbol de accesibilidad: el título de la página ya lo nombra, y un número
             suelto leído detrás de él no dice de qué es. */}

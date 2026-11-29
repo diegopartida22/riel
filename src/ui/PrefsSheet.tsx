@@ -8,7 +8,6 @@ import { ROW_TEXTS, type RowText } from "../state/rowText";
 import { TRAY_GLYPHS, type TrayGlyph } from "../state/trayGlyph";
 import type { StartKind } from "../state/preferencias";
 import { SYSTEM_VIEWS } from "../state/views";
-import { Lists } from "./icons";
 import { SYSTEM_ICONS } from "./listas";
 
 export interface PrefsSheetProps {
@@ -384,7 +383,6 @@ export function PrefsSheet({
         <Choices<StartKind>
           label="Vista al abrir"
           options={[
-            { value: "inicio", label: "Listas", content: <Lists size={15} aria-hidden /> },
             ...SYSTEM_VIEWS.map(({ kind, label }) => {
               const Icon = SYSTEM_ICONS[kind];
               return { value: kind as StartKind, label, content: <Icon size={15} aria-hidden /> };

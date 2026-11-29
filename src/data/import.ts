@@ -110,6 +110,7 @@ function project(value: unknown, index: number): Project {
     name: text(value, "name", where),
     color,
     folder: folder(value, where),
+    logo: logo(value, where),
     position: number(value, "position", where),
     createdAt: stamp(value, "createdAt", where),
   };
@@ -131,6 +132,24 @@ function folder(row: Record<string, unknown>, where: string): string | null {
     throw new Error(`${where}: «folder» tiene que ser texto o nulo.`);
   }
   return value || null;
+}
+
+/** Lo que pesa como mucho un logo en el archivo. El que guarda la app no llega a 150 KB. */
+const MAX_LOGO = 200 * 1024;
+
+/**
+ * El logo, que casi nunca viene: los archivos de antes no lo traen y la mayoría de los
+ * proyectos no tienen. Se exige que sea una imagen incrustada porque acaba tal cual en el
+ * `src` de un `<img>`: una URL de fuera sería la única petición de red de la lista.
+ */
+function logo(row: Record<string, unknown>, where: string): string | null {
+  const value = row.logo;
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" || !value.startsWith("data:image/")) {
+    throw new Error(`${where}: «logo» tiene que ser una imagen incrustada (data:image/…) o nulo.`);
+  }
+  if (value.length > MAX_LOGO) throw new Error(`${where}: «logo» pesa demasiado.`);
+  return value;
 }
 
 /**
@@ -413,7 +432,7 @@ export async function planImport(snapshot: Snapshot): Promise<
  */
 const MAX_PARAMS = 900;
 
-const PROJECT_COLUMNS = "id, name, color, folder, position, created_at";
+const PROJECT_COLUMNS = "id, name, color, folder, logo, position, created_at";
 const TASK_COLUMNS =
   "id, title, notes, project_id, parent_id, due_at, has_time, priority, completed_at, position, created_at, repeat, repeat_from";
 
@@ -445,6 +464,7 @@ const projectRow = (each: Project, offset: number): unknown[] => [
   each.name,
   each.color,
   each.folder,
+  each.logo,
   each.position + offset,
   each.createdAt,
 ];

@@ -3,11 +3,10 @@
 
 /* ── Encabezado de lista ─────────────────────────────────────────────────────────────── */
 
-/* El nombre de la lista en grande y en su color, con la flecha que vuelve a las listas delante
-   y lo pendiente al otro extremo. El título arranca en la misma columna que el de las tareas:
-   la flecha ocupa exactamente lo que en una fila ocupan su relleno y su casilla. */
+/* El nombre de la lista en grande y en su color, y lo pendiente al otro extremo. Arranca en la
+   columna de las casillas: es el borde izquierdo de todo lo que hay debajo. */
 .list-header {
-  padding: 8px 4px 6px;
+  padding: 6px 8px 6px;
 }
 
 /* Hoy va con el acento del sistema, como su mosaico (`home.css`). */
@@ -21,26 +20,6 @@
   gap: 5px;
 }
 
-.list-header__back {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--ink-secondary);
-  cursor: default;
-}
-
-.list-header__back:hover {
-  background: var(--layer-hover);
-  color: var(--ink-primary);
-}
-
 .list-header__title {
   flex: 1 1 auto;
   min-width: 0;
@@ -51,7 +30,7 @@
   font-size: var(--text-display);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.022em;
   color: var(--project);
 }
 
@@ -72,7 +51,6 @@
   align-items: center;
   gap: 8px;
   min-height: 22px;
-  padding-left: 31px;
 }
 
 .list-header__note {
@@ -421,6 +399,83 @@
   background: var(--layer-selected);
 }
 
+/* ── Mover de día desde la fila ──────────────────────────────────────────────────────── */
+
+/* Los dos destinos de la fila (spec 21). Flotan sobre su esquina de abajo —el renglón de los
+   datos, que casi nunca llega hasta ahí— en vez de llevar hueco propio: reservarlo en reposo le
+   quitaría ancho al título de todas las filas por algo que solo se ve en una, y abrirlo al
+   pasar el puntero partiría el título distinto justo debajo de él. */
+.task-row__main {
+  position: relative;
+}
+
+.task-row__quick {
+  position: absolute;
+  right: 30px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.task-row__main:hover .task-row__quick,
+.task-row__main:focus-within .task-row__quick {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Mientras se edita el título o se arrastra, sobran: taparían el texto que se escribe. */
+.task-row__main:has(.title-editor) .task-row__quick,
+.task-list.is-sorting .task-row__quick {
+  display: none;
+}
+
+/* El elegido de un segmentado, suelto: la misma pastilla levantada, sin su pista. El fondo es
+   el sólido de los menús y no `--track-on`, que en oscuro es un velo: esto puede caer encima
+   del final de un título, y con un velo se leerían los dos textos a la vez. */
+.task-row__quick-item {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--menu-solid);
+  box-shadow: var(--track-lift), 0 0 0 0.5px var(--hairline);
+  font-family: inherit;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  color: var(--ink-primary);
+  cursor: default;
+}
+
+:root .task-row__quick-item:active {
+  background: var(--layer-pressed);
+}
+
+.task-row__quick-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── La tarea abierta ────────────────────────────────────────────────────────────────── */
+
+/* La fila se vuelve la tarjeta del detalle y se queda en su sitio. Una veladura y no un panel
+   opaco (spec 3.2), levantada con la sombra de lo que se despega de la lista. */
+.task-row__open {
+  margin: 4px 2px 6px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-lift), 0 0 0 0.5px var(--hairline);
+  scroll-margin: 8px;
+}
+
+/* La tarjeta ya separa: las hairlines de arriba y de abajo cortarían su arco. */
+.task-row--open::before,
+.task-row--open + .task-row::before {
+  opacity: 0;
+}
+
 /* ── Edición en línea ────────────────────────────────────────────────────────────────── */
 
 /* El campo ocupa exactamente el hueco del título: misma fuente, mismo tamaño, mismo alto de
@@ -663,71 +718,79 @@
 
 /* ── Agenda del día ──────────────────────────────────────────────────────────────────── */
 
-/* Los eventos del Calendario, encima de las tareas en Hoy (spec 15). Se parecen a una fila y
-   no lo son: sin casilla, sin punto de proyecto, sin herramientas al pasar por encima y sin
-   fondo de hover, porque aquí no hay nada que pulsar. Lo que una fila de tarea gasta a la
-   izquierda en su casilla, esta lo gasta en la hora, que es lo que ordena un día. */
+/* Los eventos del Calendario, encima de las tareas en Hoy (spec 15): una tira de tarjetas que
+   se lee de izquierda a derecha, como el día. Sin fondo de hover y sin cursor, porque aquí no
+   hay nada que pulsar. Con más de las que caben se desplaza a lo ancho, sin barra: una barra de
+   desplazamiento de 440px bajo tres tarjetas pesaría más que ellas. */
 .agenda {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Por la línea base y no por el centro: la hora es de 11 y el título es de 13, y centrarlos
-   uno contra otro dejaría la hora flotando medio píxel por encima de su renglón. */
-.agenda__row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 8px 6px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
-/* Con cifras tabulares todas las horas miden lo mismo, así que un ancho que quepa `23:59` es
-   una columna: los títulos arrancan en la misma vertical aunque uno empiece a las 9 y otro a
-   las 18. Es un mínimo y no un ancho fijo por el `letter-spacing` del rol de datos. */
+.agenda::-webkit-scrollbar {
+  display: none;
+}
+
+/* Se reparten el ancho mientras quepan; a partir de la cuarta mandan los 96px y la tira corre. */
+.agenda__card {
+  flex: 1 1 0;
+  min-width: 96px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px 7px;
+  border-radius: 8px;
+  background: var(--card-bg);
+}
+
 .agenda__time {
-  flex: 0 0 auto;
-  min-width: 2.9em;
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-meta);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--ink-tertiary);
-}
-
-/* Un peso por debajo del título de una tarea, que sigue en `--ink-primary`: el evento es el
-   contexto del día y la tarea es el trabajo. Si los dos pesaran igual, la lista de Hoy tendría
-   dos primeros planos y ninguno mandaría. */
-.agenda__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--text-title);
-  line-height: 1.38;
-  color: var(--ink-secondary);
-}
-
-/* Lo que está pasando ahora mismo sube al primer plano, y es lo único de este bloque que lo
-   hace. A media mañana es el renglón más relevante del panel entero. */
-.agenda__row.is-now .agenda__time,
-.agenda__row.is-now .agenda__title {
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
   color: var(--ink-primary);
 }
 
-/* Lo que ya terminó se queda, apagado: una agenda que va borrando lo cumplido obliga a
-   recordar si la junta de las diez estaba ahí, y lo que se lee de un vistazo es por dónde va
-   el día. Al nivel de tinta de la hora, que es donde ya estaba. */
-.agenda__row.is-past .agenda__title {
-  color: var(--ink-tertiary);
-}
-
-/* El ajuste de «Texto de las tareas» vale también aquí: el título de un evento se corta por
-   el mismo sitio que el de una tarea, y quien pidió verlas a una línea las pidió todas. */
-.panel[data-texto="una"] .agenda__title {
+/* Un peso por debajo del título de una tarea: el evento es el contexto del día y la tarea es
+   el trabajo. A un renglón siempre —el entero está en el `title`—: una tarjeta que crece con
+   su texto dejaría la tira con tres altos distintos. */
+.agenda__title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+/* Lo que está pasando ahora es lo único de la tira que se marca: a media mañana es lo más
+   relevante del panel entero. Con el acento de la app y no el de un proyecto —Hoy no es de
+   ninguno—, y un anillo por dentro para que la tarjeta no cambie de tamaño. */
+.agenda__card.is-now {
+  box-shadow: inset 0 0 0 1.5px var(--accent-app);
+}
+
+.agenda__card.is-now .agenda__time {
+  color: var(--accent-app);
+}
+
+.agenda__now {
+  font-weight: 500;
+}
+
+/* Lo que ya terminó se queda, apagado: una agenda que va borrando lo cumplido obliga a
+   recordar si la junta de las diez estaba ahí. */
+.agenda__card.is-past {
+  opacity: 0.6;
 }
 
 /* ── Foco ────────────────────────────────────────────────────────────────────────────── */
@@ -804,6 +867,7 @@
   .collapse,
   .task-row__title,
   .task-row__tool,
+  .task-row__quick,
   .checkbox__ring,
   .checkbox__tick,
   .checkbox svg,

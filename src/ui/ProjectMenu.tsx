@@ -107,7 +107,7 @@ export function ProjectMenu({
         disabled={!canRaise}
         onClick={onRaise}
       >
-        Subir
+        Mover antes
       </button>
       <button
         type="button"
@@ -116,7 +116,7 @@ export function ProjectMenu({
         disabled={!canLower}
         onClick={onLower}
       >
-        Bajar
+        Mover después
       </button>
     </div>
   );

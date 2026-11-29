@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { dayOf, type Between, type Priority, type Project, type Task, type TaskPatch, type TaskTree } from "../data";
+import { dayOf, nextDay, type Between, type Priority, type Project, type Task, type TaskPatch, type TaskTree } from "../data";
 import { tint } from "../design/palette";
 import type { CalendarEvent } from "../state/agenda";
 import { beyond, horizonEnd, usesHorizon, type Horizonte } from "../state/horizonte";
@@ -9,10 +9,10 @@ import { emptyMessage, titleOf, viewKey, type View } from "../state/views";
 import { Agenda } from "../ui/Agenda";
 import { formatDueLong } from "../ui/dueDate";
 import { EmptyState } from "../ui/EmptyState";
-import { FoldHeader, GroupHeader } from "../ui/GroupHeader";
+import { FoldHeader } from "../ui/GroupHeader";
 import { SYSTEM_COLORS } from "../ui/listas";
 import { ListHeader } from "../ui/ListHeader";
-import { RowMenu } from "../ui/RowMenu";
+import { RowMenu, targets } from "../ui/RowMenu";
 import { TaskRow } from "../ui/TaskRow";
 import { TitleEditor } from "../ui/TitleEditor";
 import { useReorder } from "../ui/useReorder";
@@ -49,8 +49,14 @@ export interface TaskListProps {
   events?: CalendarEvent[];
   /** Hasta dónde llega la lista antes de plegar lo de más adelante (spec 19). */
   horizonte: Horizonte;
-  /** La flecha del encabezado: vuelve a la pantalla de listas. */
-  onBack: () => void;
+  /**
+   * La tarea abierta, si hay una, y lo que se pinta en su sitio. Abrir una tarea no saca de la
+   * lista: su fila se vuelve la tarjeta del detalle y las demás siguen a la vista, que es lo
+   * que deja ver qué va antes y qué va después de lo que se está editando. La pinta quien llama
+   * porque el detalle escribe —fecha, proyecto, subtareas— y eso no es de la lista.
+   */
+  detail?: TaskTree | null;
+  renderDetail?: (task: TaskTree) => ReactNode;
   /** «Editar» en el encabezado de un proyecto: nombre, color y carpeta. */
   onEditProject?: (project: Project) => void;
 }
@@ -90,7 +96,8 @@ export function TaskList({
   onOpenFolder,
   events,
   horizonte,
-  onBack,
+  detail,
+  renderDetail,
   onEditProject,
 }: TaskListProps) {
   const project = view.kind === "proyecto" ? projectsById.get(view.id) : undefined;
@@ -154,6 +161,16 @@ export function TaskList({
   const key = viewKey(view);
   useEffect(() => setUnfolded(false), [key]);
 
+  /** La fila que se pinta como tarjeta, si la tarea abierta es de esta lista. */
+  const openId = detail && renderDetail && visible.some((task) => task.id === detail.id) ? detail.id : null;
+
+  // Abierta desde el `⋯` de algo plegado —o que el detalle acaba de mandar a diciembre—, la
+  // tarjeta no tendría dónde pintarse: nada que no se vea puede estar abierto.
+  const openIsFar = openId !== null && far.some((task) => task.id === openId);
+  useEffect(() => {
+    if (openIsFar) setUnfolded(true);
+  }, [openIsFar]);
+
   /**
    * Si no queda nada de este lado del horizonte no hay nada que separar, y la lista se enseña
    * entera: un grupo plegado que se lleva todas las filas deja la vista en blanco diciendo que
@@ -180,9 +197,13 @@ export function TaskList({
 
   // El orden en que se ven las filas, subtareas incluidas: es el recorrido de ↑↓ y quien
   // decide cuál entra en el Tab. Lo plegado no está pintado, así que tampoco se recorre.
+  // La abierta tampoco: es una tarjeta con sus propios campos, no una fila que enfocar.
   const order = useMemo(
-    () => shown.flatMap((task) => [task.id, ...task.subtasks.map((subtask) => subtask.id)]),
-    [shown],
+    () =>
+      shown
+        .filter((task) => task.id !== openId)
+        .flatMap((task) => [task.id, ...task.subtasks.map((subtask) => subtask.id)]),
+    [shown, openId],
   );
 
   const find = (id: string): Task | undefined =>
@@ -207,6 +228,32 @@ export function TaskList({
     focus(restore);
     setRestore(null);
   }, [restore, focus, shown]);
+
+  // Al cerrar la tarjeta el foco vuelve a su fila, igual que al cerrar el campo de edición.
+  const wasOpen = useRef<string | null>(null);
+  useEffect(() => {
+    if (wasOpen.current && !openId) setRestore(wasOpen.current);
+    wasOpen.current = openId;
+  }, [openId]);
+
+  /**
+   * Los dos días a los que se manda una fila sin abrir el menú (spec 21). Dos y no los cuatro
+   * del `⋯`: aquí van los que se eligen según dónde está ya la tarea —lo vencido se trae a hoy
+   * o se empuja a mañana, lo de hoy se empuja— y el resto sigue a un clic más. Salen de la
+   * misma tabla que «Para cuándo», así que el lunes es el mismo lunes en los dos sitios.
+   */
+  const quickFor = (task: Task) => {
+    if (!sortable || task.completedAt) return undefined;
+    const [hoy, manana, lunes] = targets(today);
+    const day = task.dueAt ? dayOf(task.dueAt) : null;
+    const pair =
+      day === today ? [manana, lunes] : day === nextDay(today) ? [hoy, lunes] : [hoy, manana];
+    return pair.map(({ label, day: to }) => ({
+      label,
+      title: to ? capitalize(formatDueLong(`${to}T00:00:00`, false, today)) : label,
+      onPick: () => reschedule([task.id], to),
+    }));
+  };
 
   const saveTitle = (id: string, text: string, andAnother: boolean) => {
     const task = find(id);
@@ -241,9 +288,7 @@ export function TaskList({
    * en un proyecto no vienen a cuento: lo que este bloque contesta es qué le queda al día que
    * se está repartiendo, y ese día es hoy.
    *
-   * Va entre el encabezado de la lista y las tareas, cada bloque con su rótulo: son dos cosas
-   * distintas —lo que ya está comprometido y lo que hay que hacer— y meterlas bajo el mismo
-   * haría que un solo nombre cubriera dos gramáticas de fila a la vez.
+   * Va entre el encabezado de la lista y las tareas, como una tira de tarjetas (`Agenda`).
    */
   const agenda = view.kind === "hoy" && events?.length ? <Agenda events={events} /> : null;
 
@@ -328,7 +373,6 @@ export function TaskList({
       count={loading || view.kind === "completadas" ? undefined : pending}
       subtitle={subtitle}
       actions={hasActions ? actions : undefined}
-      onBack={onBack}
     />
   );
 
@@ -349,7 +393,14 @@ export function TaskList({
    * Sale del `map` porque la lista se pinta en dos tandas cuando hay horizonte —lo de aquí,
    * el encabezado que pliega, y lo de más adelante— y las dos tandas dibujan lo mismo.
    */
-  const renderRow = (task: TaskTree) => (
+  const renderRow = (task: TaskTree) =>
+    task.id === openId && detail && renderDetail ? (
+      // Sigue registrada en el arrastre: es una raíz más del grupo, y sin su caja las de
+      // debajo no sabrían cuánto apartarse cuando otra pasa por encima.
+      <li key={task.id} ref={drag.register(task.id)} className="task-row task-row--open">
+        <OpenCard>{renderDetail(detail)}</OpenCard>
+      </li>
+    ) : (
     <Fragment key={task.id}>
       <TaskRow
         ref={drag.register(task.id)}
@@ -372,6 +423,7 @@ export function TaskList({
           )
         }
         menuOpen={menu?.id === task.id}
+        quick={quickFor(task)}
         focused={keys.focused}
         editing={editing}
         onEditSave={saveTitle}
@@ -415,11 +467,9 @@ export function TaskList({
       {header}
       {error && <p className="notice notice--error">{error}</p>}
 
-      {/* Con la agenda delante, las tareas llevan su propio rótulo: sin él, la primera tarea
-          colgaría de «Agenda» y «Nada para hoy» se leería como que no hay más eventos. Sin
-          agenda sobra — el encabezado de la lista ya dice de qué es lo que hay debajo. */}
+      {/* Sin rótulos: la tira de tarjetas no se parece a una fila, así que ya no hace falta un
+          nombre para decir dónde acaba la agenda y dónde empiezan las tareas. */}
       {agenda}
-      {agenda && <GroupHeader>Tareas</GroupHeader>}
 
       {visible.length === 0 ? (
         <EmptyState
@@ -526,6 +576,22 @@ function useEntradas(ids: string[], loading: boolean, clave: string): ReadonlySe
   }, [nuevas]);
 
   return nuevas;
+}
+
+/**
+ * La caja de la tarjeta abierta. Existe para una sola cosa: traerse a la vista al abrirse. Una
+ * fila del final de la lista se abre hacia abajo, y sin esto media tarjeta quedaría bajo el pie.
+ */
+function OpenCard({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <div ref={box} className="task-row__open">
+      {children}
+    </div>
+  );
 }
 
 /** «lunes 26 de octubre» → «Lunes 26 de octubre»: es el renglón entero, y empieza en mayúscula. */

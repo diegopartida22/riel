@@ -43,5 +43,11 @@ pub fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/005_recordatorios.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 6,
+            description: "logo de proyecto",
+            sql: include_str!("../migrations/006_logo.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
