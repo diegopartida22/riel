@@ -13,8 +13,7 @@ export interface TopBarProps {
   onView: (kind: SystemKind) => void;
   sessionsOpen: boolean;
   onSessions: () => void;
-  /** Recibe el rectángulo del `⚙︎` para anclar el popover. */
-  onSettings: (anchor: DOMRect) => void;
+  onSettings: () => void;
   settingsOpen: boolean;
   /** Pinta el punto del `⚙︎` cuando hay una versión nueva esperando. */
   updateReady: boolean;
@@ -136,10 +135,8 @@ export function TopBar({
         type="button"
         className={`topbar__gear${settingsOpen ? " is-open" : ""}${updateReady ? " has-update" : ""}`}
         aria-label={updateReady ? "Ajustes — hay una versión nueva" : "Ajustes"}
-        aria-haspopup="dialog"
-        aria-expanded={settingsOpen}
-        data-menu-trigger
-        onClick={(event) => onSettings(event.currentTarget.getBoundingClientRect())}
+        aria-pressed={settingsOpen}
+        onClick={onSettings}
       >
         <Settings size={15} aria-hidden />
       </button>

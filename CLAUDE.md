@@ -294,9 +294,9 @@ lee, el encabezado ya está, con el nombre y sin la cifra: que llegara tarde har
 pantalla entera al terminar de leer en vez de solo la lista.
 
 El pie es el campo de captura, y dice antes de escribir a dónde va a caer lo que se escriba:
-«Nueva tarea para hoy» en Hoy, «Nueva tarea en Infra» dentro de un proyecto, «Nueva tarea» a
-secas en la pantalla de listas —donde no hay vista de la que heredar, por lo mismo que un
-`riel://` (§14): lo que el texto no diga, no lo pone nadie—. Lo que una tarea hereda de la vista
+«Nueva tarea para hoy» en Hoy y en Todas, «Nueva tarea en Infra, para hoy» dentro de un
+proyecto; con la fecha de omisión en «Sin fecha» (§6), «Nueva tarea» a secas y «Nueva tarea en
+Infra». Lo que una tarea hereda de la vista
 (§6) no se veía en ninguna parte hasta después de escribirla. Delante, un disco del acento con
 la cruz calada, como el «Nuevo recordatorio» del sistema: es la única mancha de color del pie, y
 dice dónde se agrega sin tener que leerlo. La búsqueda de arriba es una píldora de 28px sobre
@@ -599,6 +599,7 @@ El campo inferior acepta texto plano y lo parsea al vuelo, mostrando los tokens 
 como chips debajo del campo antes de confirmar:
 
 - `hoy`, `mañana`, `lun`…`dom`, `12 ago`, `14:30` → fecha y hora
+- `sin fecha` → ninguna, aunque la vista o la fecha de omisión fueran a poner una
 - `#proyecto` y `@proyecto` → asigna proyecto (autocompletado al escribir la marca)
 - `!` / `!!` → prioridad media / alta
 - `cada día`, `cada 3 semanas`, `cada martes` → la regla de §12
@@ -606,6 +607,28 @@ como chips debajo del campo antes de confirmar:
 Ejemplo: `Renovar dominio mañana 10:00 #infra !!` crea la tarea con todo asignado y deja el
 título limpio en "Renovar dominio". Si el parseo se equivoca, un clic en el chip lo quita y
 el texto vuelve al título.
+
+**Sin fecha escrita, la tarea nace para hoy.** Hasta la 1.1 solo la ponía la lista de Hoy; en
+Todas, en un proyecto, en la captura rápida y por `riel://` la tarea nacía sin ninguna —«lo que
+el texto no diga, no lo pone nadie»—. La regla era limpia y perdía tareas: el panel abre en Hoy,
+una tarea sin fecha solo sale en Todas y en su proyecto, así que lo apuntado con ⌥Espacio o
+dentro de un proyecto dejaba de verse justo después de escribirlo. Lo que se apunta sin decir
+cuándo casi siempre es para ahora. Tres cosas la mantienen honesta:
+
+- **Se dice antes de guardar.** El pie del panel lo lleva en el propio campo —«Nueva tarea para
+  hoy», «Nueva tarea en Infra, para hoy»— y la captura rápida lo enseña como un chip tácito
+  `hoy`, solo con el filete y sin fondo, en cuanto hay título: una fecha que nadie escribió no
+  puede aparecer por sorpresa en la fila ya guardada.
+- **Tiene salida.** `sin fecha` es un chip de día como los demás: pisa la fecha de omisión y la
+  de la vista, compite con otra fecha escrita por orden de llegada, y pulsar el chip tácito lo
+  escribe. Son dos palabras porque `sin` suelto es medio título. Con una hora o una regla al
+  lado no manda: las dos necesitan un día (§12).
+- **Es una preferencia.** «Tareas nuevas: Hoy / Sin fecha» en Ajustes (§8), con Hoy de omisión.
+  «Sin fecha» es la regla de antes, para quien usa la lista como cajón de ideas y no quiere que
+  amanezcan vencidas. Va en `localStorage`, que comparten el panel y la ventana de captura.
+
+Próximas sigue poniendo mañana, por lo de siempre: sin fecha posterior a hoy no la enseñaría. Y
+una subtarea no hereda nada: su fecha es la de su tarea.
 
 Usa `chrono-node` o equivalente en español, o escribe el parser a mano — es un dominio
 acotado y un parser propio de ~80 líneas es más predecible que una librería que adivina.
@@ -645,7 +668,20 @@ hace que las notificaciones funcionen de verdad.
 
 ## 8. Ajustes
 
-Un popover pequeño desde el `⚙︎`, no una ventana aparte:
+**Desde la 1.1 Ajustes es una sola hoja en el área de contenido**, que el `⚙︎` abre y cierra, con
+sus grupos en tarjetas como Ajustes del Sistema: General (arranque, atajo, vista al abrir, icono
+de la barra), Conexiones (Calendario, Recordatorios y sus notas de permiso), Listas (texto,
+fecha de las tareas nuevas —§6—, horizonte, editor, retención), Datos y la app. Lo que sigue en esta sección describe las dos
+superficies que tuvo hasta la 1.0 —un popover con lo que se pulsa de paso y una hoja con lo que
+se decide mirando— y se conserva porque las reglas de cada control siguen valiendo: el
+interruptor, el segmentado, el atajo que se graba, la confirmación de la retención. Lo que ya no
+vale es la partición. La frontera entre las dos había que aprendérsela —el arranque estaba en
+una y el atajo en la otra— y el popover era un menú: una columna de renglones de texto sin nada
+que dijera cuál era un interruptor, cuál abría algo y cuál salía de la app. En la hoja, cada
+renglón enseña a su derecha qué clase de cosa es: un interruptor, un segmentado, un `›` o nada.
+Importar, las listas de Recordatorios y desinstalar siguen teniendo su propia hoja.
+
+Lo que había: un popover pequeño desde el `⚙︎`, no una ventana aparte:
 
 - Los tres de sí o no: abrir al iniciar sesión (`tauri-plugin-autostart`), los eventos del
   Calendario (§15) y el vínculo con Recordatorios (§16).
@@ -1024,6 +1060,8 @@ riel://nueva?texto=Renovar+dominio+ma%C3%B1ana+!!   crea la tarea y no abre el p
 riel://nueva?texto=…&notas=…                        `notas` entra tal cual, sin parsear
 riel://buscar?q=dominio                             abre el panel con la búsqueda puesta
 riel://hoy · riel://abrir?vista=hoy                 abre el panel en esa vista
+riel://proyecto?nombre=Infra                        abre el panel en ese proyecto
+riel://ajustes                                      abre el panel en Ajustes
 riel://                                             abre el panel
 ```
 
@@ -1034,10 +1072,12 @@ Reglas:
   desde un atajo que escritos a mano. Un esquema con un parámetro por campo —`fecha=`, `hora=`,
   `prioridad=`— sería otra gramática que mantener al lado de la que ya hay, y la de la app es
   además la que el usuario ya se sabe.
-- **Lo que el texto no diga, no lo pone nadie.** Una tarea escrita en el panel hereda de la
-  vista —en Hoy nace con fecha de hoy, dentro de un proyecto nace con el suyo (§6)— y una que
-  entra por un enlace no puede: llega con el panel cerrado, y heredar de la vista que quedó
-  abierta hace tres días es heredar de un azar.
+- **Lo que el texto no diga, no lo pone la vista.** Una tarea escrita en el panel hereda de la
+  vista —dentro de un proyecto nace con el suyo, en Próximas con la fecha de mañana (§6)— y una
+  que entra por un enlace no puede: llega con el panel cerrado, y heredar de la vista que quedó
+  abierta hace tres días es heredar de un azar. Lo único que lleva sin haberlo dicho es la fecha
+  de omisión de §6, que no sale de ninguna vista sino de una preferencia: hoy, salvo que se
+  haya elegido «Sin fecha» o el texto diga `sin fecha`.
 - **Crear no abre el panel, y es lo único que no lo abre.** El enlace se dispara desde otra app,
   y lo que se quiere de ahí es que la tarea quede escrita sin dejar de estar donde se estaba;
   quien lo dispara —el atajo, el lanzador— ya da su propio acuse. Todo lo demás es pedir mirar
@@ -1743,8 +1783,9 @@ Reglas:
 
 - **Nada se hereda de ninguna vista**, por lo mismo que un `riel://` (§14): la ventana se abre
   con el panel cerrado, y heredar de la vista que quedó abierta hace tres días es heredar de un
-  azar. Lo que el texto no diga, no lo pone nadie — y los chips son lo que dice, antes de
-  guardar, a dónde va.
+  azar. Lo único que la tarea lleva sin que el texto lo diga es la fecha de omisión de §6, y
+  los chips son lo que dice, antes de guardar, a dónde va: por eso esa fecha sale ahí como un
+  chip tácito `hoy`, que al pulsarlo escribe `sin fecha`.
 - **El permiso de avisos no se pide desde aquí**, aunque la tarea traiga hora, exactamente por
   lo que dice §14: el diálogo del sistema saldría sin panel delante y sin que nadie lo haya
   provocado. Se pedirá la próxima vez que se ponga una hora a mano.

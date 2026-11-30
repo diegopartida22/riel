@@ -11,6 +11,8 @@
  * riel://nueva?texto=…&notas=…                        con notas, que no se parsean
  * riel://buscar?q=dominio                             abre el panel con la búsqueda puesta
  * riel://hoy · riel://abrir?vista=hoy                 abre el panel en esa vista
+ * riel://proyecto?nombre=Infra                        abre el panel en ese proyecto
+ * riel://ajustes                                      abre el panel en Ajustes
  * riel://                                             abre el panel
  * ```
  */
@@ -22,10 +24,15 @@ import { SYSTEM_VIEWS, type SystemKind } from "./views";
 /** Con qué avisa Rust de que hay enlaces por recoger. El aviso no lleva datos: la cola sí. */
 export const LINK_EVENT = "riel://enlace";
 
+/** Lo que el enlace `riel://ajustes` le pide a quien lleva las capas del panel, que es App. */
+export const SETTINGS_EVENT = "riel:ajustes";
+
 export type Link =
   | { kind: "nueva"; text: string; notes: string | null }
   | { kind: "vista"; view: SystemKind }
   | { kind: "buscar"; query: string }
+  | { kind: "proyecto"; name: string }
+  | { kind: "ajustes" }
   | { kind: "abrir" };
 
 /** Vacía la cola de Rust. Un solo consumidor: dos atenderían dos veces el mismo enlace. */
@@ -63,6 +70,13 @@ export function parseLink(raw: string): Link | null {
   if (verb === "buscar") {
     const query = get("q");
     return query ? { kind: "buscar", query } : { kind: "abrir" };
+  }
+
+  if (verb === "ajustes") return { kind: "ajustes" };
+
+  if (verb === "proyecto") {
+    const name = get("nombre");
+    return name ? { kind: "proyecto", name } : { kind: "abrir" };
   }
 
   const named = SYSTEM_VIEWS.find((each) => each.kind === verb);

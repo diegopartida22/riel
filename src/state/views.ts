@@ -11,6 +11,8 @@ import {
   type TaskPatch,
 } from "../data";
 
+import type { FechaNueva } from "./fechaNueva";
+
 /** Las cuatro vistas del sistema más la de un proyecto (spec 1). */
 export type View =
   | { kind: "hoy" }
@@ -61,19 +63,27 @@ export function loadView(view: View, today: string): Promise<Task[]> {
 /**
  * Con qué nace una tarea escrita dentro de cada vista. La regla es que lo que se acaba de
  * escribir tiene que quedar a la vista: en Hoy nace con fecha de hoy y en Próximas con la de
- * mañana, porque sin fecha ninguna de las dos la mostraría. En Todas y en un proyecto no hace
- * falta inventar nada. El parser del paso 7 manda sobre esto cuando detecte una fecha.
+ * mañana, porque sin fecha ninguna de las dos la mostraría. En Todas y en un proyecto la lista la
+ * enseñaría de todos modos, así que ahí la fecha es la de la preferencia (`fechaNueva`): hoy,
+ * salvo que se haya elegido que nazcan sin ninguna. El parser manda sobre todo esto cuando
+ * detecta una fecha, o un `sin fecha`.
  */
-export function draftFor(view: View, today: string): Omit<NewTask, "title"> {
+export function draftFor(
+  view: View,
+  today: string,
+  fecha: FechaNueva = "ninguna",
+): Omit<NewTask, "title"> {
+  const hoy = { dueAt: `${today}T00:00:00` };
+  const fondo = fecha === "hoy" ? hoy : {};
   switch (view.kind) {
     case "hoy":
-      return { dueAt: `${today}T00:00:00` };
+      return hoy;
     case "proximas":
       return { dueAt: `${nextDay(today)}T00:00:00` };
     case "proyecto":
-      return { projectId: view.id };
+      return { ...fondo, projectId: view.id };
     default:
-      return {};
+      return fondo;
   }
 }
 

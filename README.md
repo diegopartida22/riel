@@ -3,7 +3,7 @@
 Tareas en la barra de menú de macOS. Un clic en el icono abre un panel de vidrio para
 capturar, organizar y completar. Sin Dock, sin cuenta, sin red.
 
-> **Estado: v1.1.0.** Solo para Apple Silicon. Lo que hay funciona; lo que
+> **Estado: v1.1.1.** Solo para Apple Silicon. Lo que hay funciona; lo que
 > falta está anotado abajo sin adornos.
 
 ## Qué hace
@@ -18,6 +18,8 @@ capturar, organizar y completar. Sin Dock, sin cuenta, sin red.
 - Captura en lenguaje natural: `Renovar dominio mañana 10:00 @infra !!` crea la tarea con la
   fecha, la hora, el proyecto y la prioridad ya puestas, y el título limpio. Una `/` abre el
   menú de comandos, que enseña esa gramática mientras la escribe por ti.
+- Lo que apuntas sin decir cuándo es para hoy, y lo ves antes de guardar; `sin fecha` lo deja
+  sin ninguna, y en Ajustes puedes hacer que eso sea lo normal.
 - **Captura rápida con ⌥Espacio**: una ventana en medio de la pantalla, sobre lo que sea que
   haya delante, para apuntar algo sin dejar de estar donde estabas. Debajo del campo está
   lo pendiente —Hoy, Próximas y Todas, con ⇥ entre las tres— y se completa desde ahí mismo.
@@ -57,7 +59,7 @@ vibrancy heredado.
 
 ## Instalar
 
-Baja `Riel_1.1.0_aarch64.dmg` de la
+Baja `Riel_1.1.1_aarch64.dmg` de la
 [última release](https://github.com/diegopartida22/riel/releases/latest). Es solo para Apple
 Silicon: en una Mac Intel no abre.
 

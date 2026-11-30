@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Project } from "./data";
 import { tint } from "./design/palette";
 import { useAtajo } from "./state/atajo";
+import { SETTINGS_EVENT } from "./state/links";
 import { CHANGED_EVENT } from "./state/useCaptura";
 import { useAgenda } from "./state/agenda";
 import { useClaude } from "./state/claude";
@@ -17,11 +18,10 @@ import { acceptsNew, viewKey, type View } from "./state/views";
 import { Composer } from "./ui/Composer";
 import { useFocoDeTeclado } from "./ui/foco";
 import { ImportSheet } from "./ui/ImportSheet";
-import { PrefsSheet } from "./ui/PrefsSheet";
 import { ProjectEditor } from "./ui/ProjectEditor";
 import { ProjectStrip } from "./ui/ProjectStrip";
 import { RemindersSheet } from "./ui/RemindersSheet";
-import { SettingsPopover } from "./ui/SettingsPopover";
+import { SettingsSheet } from "./ui/SettingsSheet";
 import { TopBar } from "./ui/TopBar";
 import { UninstallSheet } from "./ui/UninstallSheet";
 import { ClaudeSessions } from "./views/ClaudeSessions";
@@ -52,10 +52,9 @@ export default function App() {
   const composer = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<Editing>(null);
-  const [settings, setSettings] = useState<DOMRect | null>(null);
   const [importing, setImporting] = useState(false);
   const [picking, setPicking] = useState(false);
-  /** Si lo que ocupa el área de contenido es la hoja de preferencias (spec 8). */
+  /** Si lo que ocupa el área de contenido es Ajustes (spec 8). */
   const [tuning, setTuning] = useState(false);
   // La hoja de desinstalar (spec 20). Va con las otras tres y no en el popover por lo mismo:
   // los dos modos se eligen leyendo qué se lleva cada uno, y eso no cabe colgado del `⚙︎`.
@@ -195,7 +194,6 @@ export default function App() {
     // `select` ya limpia la búsqueda y cierra el detalle; lo que no sabe es de las capas que
     // vive App.
     const unlisten = listen("riel://panel-abierto", () => {
-      setSettings(null);
       setEditing(null);
       setImporting(false);
       setPicking(false);
@@ -215,6 +213,14 @@ export default function App() {
    * alguien lo abra: es lo que hace que la lista ya esté al día al abrirlo, y los avisos
    * programados o quitados — el plan cuelga de `tasks` (spec 7).
    */
+  // `riel://ajustes`. Con un respiro: el enlace llega pegado a la apertura del panel, que
+  // limpia las capas, y sin él Ajustes se abriría para cerrarse en el mismo fotograma.
+  useEffect(() => {
+    const abrir = () => window.setTimeout(() => setTuning(true), 150);
+    window.addEventListener(SETTINGS_EVENT, abrir);
+    return () => window.removeEventListener(SETTINGS_EVENT, abrir);
+  }, []);
+
   const { reloadAll } = riel;
   useEffect(() => {
     const unlisten = listen(CHANGED_EVENT, () => void reloadAll());
@@ -363,14 +369,17 @@ export default function App() {
   const tinted = project && !editing && !sessions;
 
   /** Lo que dice el pie antes de escribir: a dónde va a caer la tarea si el texto no lo dice. */
+  const paraHoy = prefs.fechaNueva === "hoy";
   const placeholder =
     riel.view.kind === "hoy"
       ? "Nueva tarea para hoy"
       : riel.view.kind === "proximas"
         ? "Nueva tarea para mañana"
         : project
-          ? `Nueva tarea en ${project.name}`
-          : "Nueva tarea";
+          ? `Nueva tarea en ${project.name}${paraHoy ? ", para hoy" : ""}`
+          : paraHoy
+            ? "Nueva tarea para hoy"
+            : "Nueva tarea";
 
   /** Lo que la barra y la tira marcan como elegido: nada, si lo que hay delante no es una lista. */
   const enLista = despejado && !riel.searching;
@@ -411,7 +420,7 @@ export default function App() {
         onView={(kind) => irA({ kind })}
         sessionsOpen={sessions}
         onSessions={verSesiones}
-        settingsOpen={settings !== null}
+        settingsOpen={tuning}
         updateReady={updates.state.stage === "disponible"}
         onQuery={(value) => {
           // Escribir manda sobre lo que estuviera tapando la lista: el resultado se ve donde
@@ -419,7 +428,11 @@ export default function App() {
           if (value) despejar();
           riel.setQuery(value);
         }}
-        onSettings={(anchor) => setSettings((current) => (current ? null : anchor))}
+        onSettings={() => {
+          const abierto = tuning;
+          despejar();
+          setTuning(!abierto);
+        }}
       />
 
       <ProjectStrip
@@ -438,46 +451,6 @@ export default function App() {
         onReorder={riel.reorderProject}
       />
 
-      {settings && (
-        <SettingsPopover
-          anchor={settings}
-          onPrefs={() => {
-            // Igual que la importación y las listas: la hoja se lleva el área de contenido
-            // entera, así que lo que hubiera puesto ahí se cierra antes.
-            despejar();
-            setTuning(true);
-          }}
-          agenda={agenda.enabled}
-          onAgenda={agenda.setEnabled}
-          calendar={agenda.permission}
-          reminders={reminders.enabled}
-          onReminders={reminders.setEnabled}
-          remindersPermission={reminders.permission}
-          reminderLists={reminders.lists.length}
-          onPickLists={() => {
-            // Igual que la importación: la hoja se lo lleva el área de contenido entera, así
-            // que lo que hubiera puesto ahí se cierra antes.
-            despejar();
-            setPicking(true);
-          }}
-          updates={updates}
-          onUninstall={() => {
-            // Igual que las otras tres hojas: se lleva el área de contenido entera, así que lo
-            // que hubiera puesto ahí se cierra antes.
-            despejar();
-            setRemoving(true);
-          }}
-          onImport={() => {
-            // La hoja se lo lleva todo el área de contenido, así que lo que hubiera puesto ahí
-            // se cierra: importar puede borrar la tarea que se estaba leyendo o el proyecto que
-            // se estaba editando, y volver a ellos después sería volver a un fantasma.
-            despejar();
-            setImporting(true);
-          }}
-          onClose={() => setSettings(null)}
-        />
-      )}
-
       <div className="panel__middle">
         <main ref={body} className="panel__body">
           {importing ? (
@@ -486,7 +459,29 @@ export default function App() {
               onClose={() => setImporting(false)}
             />
           ) : tuning ? (
-            <PrefsSheet
+            <SettingsSheet
+              agenda={agenda.enabled}
+              onAgenda={agenda.setEnabled}
+              calendar={agenda.permission}
+              reminders={reminders.enabled}
+              onReminders={reminders.setEnabled}
+              remindersPermission={reminders.permission}
+              reminderLists={reminders.lists.length}
+              // Las tres hojas que salen de aquí se llevan el área de contenido entera, así que
+              // Ajustes se cierra antes: `despejar` lo incluye.
+              onPickLists={() => {
+                despejar();
+                setPicking(true);
+              }}
+              updates={updates}
+              onImport={() => {
+                despejar();
+                setImporting(true);
+              }}
+              onUninstall={() => {
+                despejar();
+                setRemoving(true);
+              }}
               retention={riel.retention}
               onRetention={riel.setRetention}
               startView={prefs.startView}
@@ -495,6 +490,8 @@ export default function App() {
               onRowText={prefs.setRowText}
               horizonte={prefs.horizonte}
               onHorizonte={prefs.setHorizonte}
+              fechaNueva={prefs.fechaNueva}
+              onFechaNueva={prefs.setFechaNueva}
               trayGlyph={prefs.trayGlyph}
               onTrayGlyph={prefs.setTrayGlyph}
               atajo={atajo}

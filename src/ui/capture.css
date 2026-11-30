@@ -91,3 +91,11 @@
   border-radius: 50%;
   background: var(--project);
 }
+
+/* La fecha de omisión, que no salió de lo escrito (spec 6): mismo chip, sin el fondo. Con solo el filete
+   para que se lea como «esto lo pongo yo si no dices otra cosa» y no como algo tecleado. */
+.chip--tacito {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink-tertiary);
+}

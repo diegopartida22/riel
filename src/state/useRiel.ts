@@ -44,7 +44,8 @@ import {
   type TaskTree,
 } from "../data";
 import { parse as parseCapture } from "./capture";
-import { LINK_EVENT, parseLink, takeLinks, type Link } from "./links";
+import { fondoNueva, storedFechaNueva } from "./fechaNueva";
+import { LINK_EVENT, SETTINGS_EVENT, parseLink, takeLinks, type Link } from "./links";
 import {
   DONE_EVENT,
   ensurePermission,
@@ -646,7 +647,9 @@ export function useRiel(): RielState {
       if (!alive || !links.length) return;
 
       // Una sola lectura para todos los `nueva` del lote, y ninguna si no hay ninguno.
-      const projects = links.some((link) => link.kind === "nueva") ? await listProjects() : [];
+      const projects = links.some((link) => link.kind === "nueva" || link.kind === "proyecto")
+        ? await listProjects()
+        : [];
       const day = localDay();
       let created = false;
 
@@ -654,14 +657,27 @@ export function useRiel(): RielState {
         if (link.kind === "nueva") {
           // El mismo parser del campo de captura, así que `mañana`, `#proyecto` y `!!` valen
           // igual desde un atajo. Lo que no da el texto no lo pone la vista en curso: una
-          // tarea que entra por un enlace no puede depender de qué se estuviera mirando.
+          // tarea que entra por un enlace no puede depender de qué se estuviera mirando. Lo
+          // único que se le pone es la fecha de omisión, que no depende de ninguna vista.
           const { title, draft } = parseCapture(link.text, projects, day);
           if (!title) continue;
-          await createTask({ ...draft, title, notes: link.notes });
+          await createTask({ ...fondoNueva(day), ...draft, title, notes: link.notes });
           created = true;
         } else if (link.kind === "buscar") {
           setDetailId(null);
           setQuery(link.query);
+        } else if (link.kind === "ajustes") {
+          // Las capas del panel no son de aquí: se le pide a App, que es quien las lleva.
+          window.dispatchEvent(new Event(SETTINGS_EVENT));
+        } else if (link.kind === "proyecto") {
+          // Por nombre y no por id: un enlace se escribe a mano o en un atajo, y el id de un
+          // proyecto no se ve en ninguna parte. Uno que no existe deja la lista de siempre.
+          const wanted = link.name.trim().toLocaleLowerCase("es");
+          const found = projects.find((each) => each.name.toLocaleLowerCase("es") === wanted);
+          if (!found) continue;
+          setDetailId(null);
+          setQuery("");
+          setView({ kind: "proyecto", id: found.id });
         } else if (link.kind === "vista") {
           setDetailId(null);
           setQuery("");
@@ -769,7 +785,7 @@ export function useRiel(): RielState {
       try {
         // La vista pone el fondo —Hoy da la fecha de hoy, un proyecto da el suyo— y lo que se
         // escribió lo pisa. Escribir `#casa` dentro de Infra manda la tarea a Casa.
-        const base = inherit ? draftFor(view, today) : {};
+        const base = inherit ? draftFor(view, today, storedFechaNueva()) : {};
         const created = await createTask({ ...base, ...draft, title: clean });
         // El permiso se pide la primera vez que alguien le pone hora a algo, no en el primer
         // arranque (spec 7): así la pregunta llega cuando ya se ve para qué sirve.
@@ -809,7 +825,10 @@ export function useRiel(): RielState {
 
       setError(null);
       try {
-        const created = await createTask({ ...draftFor(view, today), title: clean });
+        const created = await createTask({
+          ...draftFor(view, today, storedFechaNueva()),
+          title: clean,
+        });
 
         const at = tasks.findIndex((task) => task.id === afterId);
         // `at + 1` sobre el índice de la de referencia, no sobre la lista ya modificada: la

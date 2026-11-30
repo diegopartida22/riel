@@ -88,6 +88,9 @@ export function commandsFor(projects: Project[], notes: boolean, today: string):
       insert: day,
       oculto: index >= DIAS_A_LA_VISTA,
     })),
+    // A la vista y no escondido con los días lejanos: es la única salida de la fecha de
+    // omisión, y una salida que hay que saberse de memoria no la encuentra nadie.
+    { id: "sin-fecha", group: "cuando", label: "Sin fecha", insert: "sin fecha" },
     { id: "alta", group: "prioridad", label: "Alta", insert: "!!" },
     { id: "media", group: "prioridad", label: "Media", insert: "!" },
     ...projects.map((project) => ({

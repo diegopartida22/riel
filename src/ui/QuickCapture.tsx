@@ -18,6 +18,7 @@ import {
   type Task,
 } from "../data";
 import { tint } from "../design/palette";
+import { fondoNueva, storedFechaNueva } from "../state/fechaNueva";
 import { CHANGED_EVENT, useCaptura } from "../state/useCaptura";
 import { emptyMessage } from "../state/views";
 import { CaptureMenu } from "./CaptureMenu";
@@ -94,8 +95,9 @@ function conservar(antes: Task[], despues: Task[], hechas: Map<string, Hecha>): 
  *
  * Nada se hereda de ninguna vista, por lo mismo que un `riel://` (spec 14): la ventana se abre
  * con el panel cerrado, y heredar de la vista que quedó abierta hace tres días es heredar de un
- * azar. Lo que el texto no diga, no lo pone nadie — y los chips son lo que dice, antes de
- * guardar, a dónde va. La pestaña que se esté mirando tampoco: mirar Próximas no es decir que
+ * azar. Lo único que el texto no dice y la tarea lleva es la fecha de omisión —hoy, salvo que
+ * en Ajustes se elija otra cosa—, y los chips son lo que dice, antes de guardar, a dónde va:
+ * esa fecha sale ahí como un chip tácito en cuanto hay título. La pestaña que se esté mirando tampoco: mirar Próximas no es decir que
  * lo que se escriba es para mañana.
  */
 export function QuickCapture() {
@@ -308,7 +310,12 @@ export function QuickCapture() {
     saving.current = true;
     setError(null);
     try {
-      const task = await createTask({ title, ...draft, notes: notes.trim() || null });
+      const task = await createTask({
+        ...fondoNueva(today),
+        title,
+        ...draft,
+        notes: notes.trim() || null,
+      });
       avisar();
 
       reset();
@@ -435,6 +442,12 @@ export function QuickCapture() {
   };
 
   const project = captura.capture.tokens.find((token) => token.color);
+  // Solo con título: sin él no hay tarea a la que ponerle nada, y un «hoy» colgando de un campo
+  // vacío sería un chip que no salió de ningún texto.
+  const tacita =
+    captura.capture.title !== "" &&
+    captura.capture.draft.dueAt === undefined &&
+    storedFechaNueva() === "hoy";
   const style = project?.color ? tint(project.color) : undefined;
   const colorDe = (task: Task) => projects.find((one) => one.id === task.projectId);
   const escrito = Boolean(captura.capture.title);
@@ -490,8 +503,24 @@ export function QuickCapture() {
         />
       )}
 
-      {captura.capture.tokens.length > 0 && (
+      {(captura.capture.tokens.length > 0 || tacita) && (
         <ul className="chips quick__chips">
+          {/* La fecha que nadie escribió. Pulsarla escribe `sin fecha`, que es la forma de
+              quitarla: así el chip tácito se quita igual que los demás, con un clic. */}
+          {tacita && (
+            <li>
+              <button
+                type="button"
+                className="chip chip--dia chip--tacito"
+                aria-label="Para hoy. Pulsa para dejarla sin fecha"
+                title="Dejarla sin fecha"
+                onClick={() => captura.append("sin fecha")}
+              >
+                hoy
+                <X className="chip__x" size={11} aria-hidden />
+              </button>
+            </li>
+          )}
           {captura.capture.tokens.map((token) => (
             <li key={`${token.kind}:${token.at}`}>
               <button

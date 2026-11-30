@@ -259,6 +259,11 @@ export function useCaptura({ projects, today, notes = false, onNotes }: Options)
     sync,
     select,
     dismiss,
+    /** Escribe algo al final, como si se hubiera tecleado: lo que hace el chip tácito. */
+    append: (extra: string) => {
+      const next = `${text.trimEnd()} ${extra}`;
+      place(next, next.length);
+    },
     reset,
     menuKeyDown,
     setFocused,

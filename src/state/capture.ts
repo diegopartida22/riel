@@ -8,6 +8,7 @@
  *
  * ```
  * hoy · mañana            → día
+ * sin fecha               → ninguna, aunque la vista o la preferencia fueran a poner una
  * lun … dom, lunes … domingo → el próximo, nunca hoy
  * 12 ago, 12 agosto       → día y mes, rodando al año que viene si ya pasó
  * 14:30                   → hora (y entonces `has_time`)
@@ -106,6 +107,12 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 const RE_HORA = /(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g;
 const RE_DIA_MES = /\b(\d{1,2})\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-z]*\b/g;
 const RE_RELATIVO = /\b(hoy|manana)\b/g;
+/**
+ * La salida de la fecha de omisión. Desde que una tarea nueva nace para hoy, hace falta una
+ * forma de decir que esta no: sin ella, lo que se apunta como idea amanecería vencido. Son dos
+ * palabras y no una porque `sin` suelto es medio título.
+ */
+const RE_SIN_FECHA = /\bsin\s+fecha\b/g;
 const RE_SEMANA = /\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|lun|mar|mie|jue|vie|sab|dom)\b/g;
 /** El `!` tiene que ir suelto: si no, «¡Urgente!» saldría con prioridad media. */
 const RE_PRIORIDAD = /(^|\s)(!{1,2})(?=\s|$)/g;
@@ -129,6 +136,8 @@ interface Candidate extends CaptureToken {
 
 interface Draft {
   day: string | null;
+  /** Se escribió `sin fecha`. Solo pesa si nada más —una hora, una regla— pide una. */
+  sinFecha: boolean;
   time: string | null;
   projectId: string | null;
   priority: Priority | null;
@@ -287,6 +296,15 @@ export function parse(
     });
   }
 
+  // Es un chip de día como los otros, y por eso compite con ellos: en «sin fecha mañana» gana
+  // el que se escribió primero, igual que entre dos fechas.
+  for (const match of folded.matchAll(RE_SIN_FECHA)) {
+    const at = match.index;
+    push("dia", at, at + match[0].length, "sin fecha", (draft) => {
+      draft.sinFecha = true;
+    });
+  }
+
   for (const match of folded.matchAll(RE_SEMANA)) {
     const day = nextWeekday(today, SEMANA[match[1]]);
     const at = match.index;
@@ -345,7 +363,14 @@ export function parse(
   // `mar` de «12 mar» antes de que el día de la semana pueda reclamarlo.
   candidates.sort((a, b) => a.at - b.at || b.end - b.at - (a.end - a.at));
 
-  const draft: Draft = { day: null, time: null, projectId: null, priority: null, repeat: null };
+  const draft: Draft = {
+    day: null,
+    sinFecha: false,
+    time: null,
+    projectId: null,
+    priority: null,
+    repeat: null,
+  };
   const accepted: Candidate[] = [];
   let reach = 0;
 
@@ -398,7 +423,8 @@ function trimLead(text: string): string {
 
 /**
  * Solo van las claves que el texto fijó. Un `dueAt: null` explícito pisaría la fecha que la
- * vista le pone por omisión a una tarea nueva — en Hoy, precisamente, hoy.
+ * vista le pone por omisión a una tarea nueva — en Hoy, precisamente, hoy — y por eso solo sale
+ * cuando eso es lo que se pidió: con `sin fecha`.
  */
 function toDraft(draft: Draft, today: string): Omit<NewTask, "title"> {
   const out: Omit<NewTask, "title"> = {};
@@ -416,6 +442,11 @@ function toDraft(draft: Draft, today: string): Omit<NewTask, "title"> {
     out.hasTime = draft.time !== null;
 
     if (draft.repeat !== null) out.repeat = complete(draft.repeat, day);
+  } else if (draft.sinFecha) {
+    // El único nulo explícito que sale de aquí, y a propósito: tiene que pisar la fecha que
+    // iba a poner la vista o la preferencia. Con una hora o una regla al lado no llega hasta
+    // aquí —las dos necesitan un día— y entonces el `sin fecha` no manda.
+    out.dueAt = null;
   }
   if (draft.projectId !== null) out.projectId = draft.projectId;
   if (draft.priority !== null) out.priority = draft.priority;

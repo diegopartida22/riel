@@ -665,3 +665,175 @@
 .menu__grupo:first-child {
   padding-top: 3px;
 }
+
+/* ── Ajustes, en el área de contenido ────────────────────────────────────────────────── */
+
+/* Una sola hoja con sus grupos en tarjetas, como Ajustes del Sistema (spec 8). Sustituye al
+   popover del `⚙︎`, que era un menú: una columna de renglones sin nada que dijera cuál era un
+   interruptor, cuál abría algo y cuál salía de la app. */
+.ajustes {
+  --indent: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 12px 16px;
+}
+
+.ajustes__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 4px 0;
+}
+
+.ajustes__title {
+  margin: 0;
+  font-size: var(--text-display);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  color: var(--ink-primary);
+}
+
+.ajustes__done {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--text-title);
+  font-weight: 600;
+  color: var(--accent-app);
+  cursor: default;
+}
+
+.ajustes__done:hover {
+  background: var(--layer-hover);
+}
+
+.ajustes__done:focus-visible,
+.ajustes__item:focus-visible {
+  outline: 2px solid var(--accent-app);
+  outline-offset: -2px;
+}
+
+.ajustes__section {
+  margin: 16px 4px 6px;
+  font-size: var(--text-group);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+.ajustes__card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  box-shadow: inset 0 0 0 0.5px var(--hairline);
+}
+
+/* La hairline entre renglones arranca donde arranca el texto, como en cualquier grupo del
+   sistema: separa sin partir la tarjeta en cajas. */
+.ajustes__card > * {
+  position: relative;
+}
+
+.ajustes__card > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.ajustes__card > .settings__row {
+  margin: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 4px 8px 4px 12px;
+}
+
+/* Una nota es del renglón que tiene encima: sin línea entre los dos, o se leería como otro. */
+.ajustes__card > .settings__note::before {
+  display: none;
+}
+
+.ajustes .settings__label,
+.ajustes__item {
+  font-size: var(--text-title);
+}
+
+.ajustes__card > .settings__note {
+  margin: 0;
+  padding: 0 12px 9px;
+}
+
+.ajustes__confirm {
+  margin: 0;
+  padding: 10px 12px;
+}
+
+.ajustes__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ajustes__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0 10px 0 12px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  color: var(--ink-primary);
+  cursor: default;
+}
+
+.ajustes__item:first-child {
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+
+.ajustes__item:last-child {
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+}
+
+.ajustes__item:hover:not(:disabled) {
+  background: var(--layer-hover);
+}
+
+:root .ajustes__item:active:not(:disabled) {
+  background: var(--layer-pressed);
+}
+
+.ajustes__item:disabled {
+  color: var(--ink-secondary);
+}
+
+.ajustes__item--danger {
+  color: var(--danger);
+}
+
+.ajustes__item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ajustes__detail {
+  flex: 0 0 auto;
+  font-size: var(--text-subtitle);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+.ajustes__chevron {
+  flex: 0 0 auto;
+  color: var(--ink-tertiary);
+}

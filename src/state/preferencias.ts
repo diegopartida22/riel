@@ -1,8 +1,8 @@
 /**
  * Las preferencias de esta máquina: la vista de arranque, el texto de la fila, hasta dónde
- * llega la lista y el glifo de la barra.
+ * llega la lista, la fecha de las tareas nuevas y el glifo de la barra.
  *
- * Las cuatro viven en `localStorage` y no en SQLite, y eso es lo que las junta aquí. No son
+ * Todas viven en `localStorage` y no en SQLite, y eso es lo que las junta aquí. No son
  * datos del usuario: perderlas devuelve la pantalla de listas y el icono de omisión, y no
  * borra ninguna tarea. Por eso tampoco salen en el export (spec 8) — un respaldo de la lista
  * que además cambiara cómo abre el panel de la máquina donde se restaura estaría de más — y por eso la
@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { storeFechaNueva, storedFechaNueva, type FechaNueva } from "./fechaNueva";
 import { storeHorizonte, storedHorizonte, type Horizonte } from "./horizonte";
 import { storeRowText, storedRowText, type RowText } from "./rowText";
 import { applyTrayGlyph, storeTrayGlyph, storedTrayGlyph, type TrayGlyph } from "./trayGlyph";
@@ -55,6 +56,10 @@ export interface Preferencias {
   horizonte: Horizonte;
   setHorizonte: (value: Horizonte) => void;
 
+  /** Con qué fecha nace una tarea a la que no se le escribió ninguna (spec 6). */
+  fechaNueva: FechaNueva;
+  setFechaNueva: (value: FechaNueva) => void;
+
   /** Qué silueta dibuja el icono de la barra de menú (spec 4). */
   trayGlyph: TrayGlyph;
   setTrayGlyph: (value: TrayGlyph) => void;
@@ -64,6 +69,7 @@ export function usePreferencias(): Preferencias {
   const [start, setStart] = useState<StartKind>(startView);
   const [rowText, setRowText] = useState<RowText>(storedRowText);
   const [horizonte, setHorizonte] = useState<Horizonte>(storedHorizonte);
+  const [fechaNueva, setFechaNueva] = useState<FechaNueva>(storedFechaNueva);
   const [trayGlyph, setTrayGlyph] = useState<TrayGlyph>(storedTrayGlyph);
 
   // La silueta es la única de las cuatro que tiene efecto fuera del webview, y Rust no puede
@@ -89,6 +95,11 @@ export function usePreferencias(): Preferencias {
     setHorizonte(value);
   }, []);
 
+  const changeFechaNueva = useCallback((value: FechaNueva) => {
+    storeFechaNueva(value);
+    setFechaNueva(value);
+  }, []);
+
   const changeTrayGlyph = useCallback((value: TrayGlyph) => {
     storeTrayGlyph(value);
     setTrayGlyph(value);
@@ -101,6 +112,8 @@ export function usePreferencias(): Preferencias {
     setRowText: changeRowText,
     horizonte,
     setHorizonte: changeHorizonte,
+    fechaNueva,
+    setFechaNueva: changeFechaNueva,
     trayGlyph,
     setTrayGlyph: changeTrayGlyph,
   };
